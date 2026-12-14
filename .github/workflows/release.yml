@@ -1,0 +1,43 @@
+# Builds the Windows setup file on GitHub's computers and publishes it as a release.
+# A new release is made only when the version in package.json changes; installed copies then update themselves.
+name: Build and publish
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Is this version already published?
+        id: v
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(node -p "require('./package.json').version")
+          echo "version=$V" >> $GITHUB_OUTPUT
+          if gh release view "v$V" >/dev/null 2>&1; then echo "new=no" >> $GITHUB_OUTPUT; else echo "new=yes" >> $GITHUB_OUTPUT; fi
+      - if: steps.v.outputs.new == 'yes'
+        run: npm ci
+
+      - if: steps.v.outputs.new == 'yes'
+        run: npx electron-builder --win --x64 --dir --publish never
+      - if: steps.v.outputs.new == 'yes'
+        shell: pwsh
+        run: if (!(Test-Path "C:\Program Files (x86)\NSIS\makensis.exe")) { choco install nsis -y --no-progress }
+      - if: steps.v.outputs.new == 'yes'
+        run: node build/package-win.mjs "Maple Valley Pricing"
+      - if: steps.v.outputs.new == 'yes'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=${{ steps.v.outputs.version }}
+          gh release create "v$V" "dist/Maple Valley Pricing Setup $V.exe" --title "Maple Valley Pricing $V" --notes "$(git log -1 --pretty=%B)"

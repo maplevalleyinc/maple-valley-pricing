@@ -1,0 +1,1664 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>All Pricelists</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob: data:">
+<link rel="stylesheet" href="fonts.css">
+<style>
+/* Layout: a shop price book. Sticky header with tabs, one wide table per list, edits inline. */
+:root {
+  --bg: #f3f5f1;
+  --surface: #ffffff;
+  --surface-2: #eaeee7;
+  --ink: #1b221d;
+  --muted: #5a665d;
+  --line: #d7ddd3;
+  --accent: #2c6a43;
+  --accent-ink: #ffffff;
+  --accent-soft: #dcebe0;
+  --danger: #b03a26;
+  --danger-soft: #f6e0db;
+  --flash: #fff1b8;
+  --font-ui: "Archivo", "Segoe UI", system-ui, sans-serif;
+  --font-head: "Archivo Narrow", "Arial Narrow", "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111612; --surface: #182019; --surface-2: #1f2921; --ink: #e3e9e2; --muted: #98a59b;
+    --line: #2d382f; --accent: #76c48f; --accent-ink: #0f1a12; --accent-soft: #233a29;
+    --danger: #f08a73; --danger-soft: #3b2420; --flash: #4a4220; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111612; --surface: #182019; --surface-2: #1f2921; --ink: #e3e9e2; --muted: #98a59b;
+  --line: #2d382f; --accent: #76c48f; --accent-ink: #0f1a12; --accent-soft: #233a29;
+  --danger: #f08a73; --danger-soft: #3b2420; --flash: #4a4220; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); font-size: 14px; line-height: 1.4; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
+.wrap { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); max-width: 1400px; margin: 0 auto; }
+header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line); }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-block: 12px 4px; }
+.brand { font-family: var(--font-head); font-weight: 700; font-size: 22px; letter-spacing: .01em; text-wrap: balance; }
+.brand small { font-family: var(--font-ui); font-weight: 500; font-size: 13px; color: var(--muted); margin-left: 8px; letter-spacing: 0; }
+.status { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.pill { font-size: 12px; padding: 3px 9px; border-radius: 999px; background: var(--surface-2); color: var(--muted); white-space: nowrap; }
+.pill.ok { background: var(--accent-soft); color: var(--accent); }
+.pill.bad { background: var(--danger-soft); color: var(--danger); }
+nav.tabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: thin; padding-bottom: 0; }
+nav.tabs a { font-family: var(--font-head); font-weight: 600; font-size: 15px; text-decoration: none; color: var(--muted); padding: 8px 12px 9px; border-bottom: 3px solid transparent; white-space: nowrap; }
+nav.tabs a:hover { color: var(--ink); }
+nav.tabs a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--accent); }
+nav.tabs .sep { width: 1px; background: var(--line); margin: 8px 6px; flex: none; }
+main { padding-block: 18px 48px; display: grid; gap: 18px; }
+h1 { font-family: var(--font-head); font-size: 26px; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--font-head); font-size: 18px; margin: 0; text-wrap: balance; }
+.head-row { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+.head-row .grow { flex: 1 1 auto; }
+.sub { color: var(--muted); font-size: 13px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px; display: grid; gap: 10px; min-width: 0; }
+.scroll { overflow-x: auto; min-width: 0; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+th { font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; background: var(--surface); }
+th small { display: block; text-transform: none; letter-spacing: 0; font-weight: 500; }
+td.name, th.name { text-align: left; white-space: normal; min-width: 150px; }
+td.name .code { color: var(--muted); font-size: 12px; margin-right: 6px; }
+td.name .note { color: var(--muted); font-size: 12px; display: block; }
+tbody tr:hover td { background: var(--surface-2); }
+.sticky1 th:first-child, .sticky1 td:first-child { position: sticky; left: 0; background: var(--surface); z-index: 1; }
+tbody tr:hover td:first-child { background: var(--surface-2); }
+td.na { color: var(--line); }
+td.price { font-weight: 500; }
+td.flash { animation: flash 1.2s ease-out; }
+@keyframes flash { from { background: var(--flash); } to { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { td.flash { animation: none; } }
+input, select, button { font: inherit; color: inherit; }
+input[type=text], input[type=number], select {
+  background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 4px 6px; min-width: 0;
+}
+input[type=number] { width: 78px; text-align: right; font-variant-numeric: tabular-nums; }
+input.wide { width: 100%; min-width: 140px; }
+input.mid { width: 120px; }
+input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button { cursor: pointer; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); padding: 5px 11px; font-weight: 500; }
+button:hover { border-color: var(--muted); }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+button.ghost { border-color: transparent; background: transparent; color: var(--muted); padding: 4px 6px; }
+button.ghost:hover { color: var(--danger); }
+button.confirm { background: var(--danger); border-color: var(--danger); color: #fff; }
+button[disabled] { opacity: .45; cursor: not-allowed; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; padding: 5px 12px; background: var(--surface); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.search { width: 220px; }
+.footnotes { color: var(--muted); font-size: 13px; display: grid; gap: 2px; }
+.costs-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 700px), 1fr)); }
+.costs-grid input[type=number] { width: 66px; }
+td.name input.wide { min-width: 200px; }
+h2 input.wide, h1 input.wide { max-width: 520px; font-weight: 600; }
+select.comps { max-width: 300px; }
+.adder input.wide { flex: 1 1 280px; width: auto; }
+.side { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); align-items: start; }
+.field { display: grid; gap: 3px; font-size: 13px; color: var(--muted); }
+.field input { color: var(--ink); }
+.fields { display: flex; flex-wrap: wrap; gap: 12px 18px; }
+.log { display: grid; gap: 6px; max-height: 340px; overflow: auto; font-size: 13px; }
+.log div { border-bottom: 1px solid var(--line); padding-bottom: 5px; }
+.log b { font-weight: 600; }
+.log span { color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chip { display: inline-flex; align-items: center; gap: 4px; background: var(--surface-2); border-radius: 999px; padding: 2px 4px 2px 10px; font-size: 13px; }
+.adder { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding-top: 4px; }
+.empty { padding: 40px 16px; text-align: center; color: var(--muted); display: grid; gap: 6px; justify-items: center; }
+.empty strong { color: var(--ink); font-size: 16px; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 8px; font-size: 13px; z-index: 20; max-width: calc(100% - 32px); }
+.formula { font-size: 12px; color: var(--muted); white-space: normal; text-align: left; }
+.edit-only { display: none; }
+.bk-list { display: grid; gap: 6px; max-height: 340px; overflow: auto; }
+.bk { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); padding-bottom: 6px; font-size: 13px; }
+.bk-btns { display: flex; gap: 6px; }
+.filebtn { display: inline-flex; align-items: center; cursor: pointer; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); padding: 5px 11px; font-weight: 500; }
+.filebtn:hover { border-color: var(--muted); }
+.filebtn input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.filebtn:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media print { .filebtn { display: none !important; } }
+#edsel { font-weight: 600; }
+#editSlot { display: flex; gap: 8px; align-items: center; }
+#editSlot:empty { display: none; }
+.edbanner { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2); }
+.edbanner.draft { background: var(--flash); border-color: color-mix(in srgb, var(--flash) 60%, var(--ink) 25%); }
+.edtag { font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; padding: 1px 7px; border-radius: 999px; background: var(--surface-2); color: var(--muted); }
+.edtag.current { background: var(--accent-soft); color: var(--accent); }
+.edtag.draft { background: var(--flash); color: var(--ink); }
+@media print { .edbanner, #edsel { display: none !important; } }
+.pv-back { position: fixed; inset: 0; z-index: 30; background: rgb(0 0 0 / .45); display: grid; place-items: center; padding: max(12px, env(safe-area-inset-top, 0px)) 12px max(12px, env(safe-area-inset-bottom, 0px)); }
+.pv { background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; width: min(860px, 100%); max-height: 100%; display: grid; grid-template-rows: auto 1fr auto; overflow: hidden; box-shadow: 0 12px 40px rgb(0 0 0 / .25); }
+.pv-head, .pv-foot { padding: 12px 16px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.pv-head { border-bottom: 1px solid var(--line); }
+.pv-foot { border-top: 1px solid var(--line); justify-content: flex-end; }
+.pv-foot .grow { flex: 1 1 auto; }
+.pv-pages { overflow: auto; background: var(--surface-2); padding: 16px; display: grid; gap: 16px; justify-items: center; min-height: 0; }
+.pv-page { background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / .25); max-width: 100%; height: auto !important; }
+.bk-btns button { padding: 3px 9px; font-size: 12.5px; }
+body.editing .edit-only { display: revert; }
+@media (max-width: 640px) { .search { width: 100%; } .status { margin-left: 0; } }
+@media print {
+  @page { margin: 12mm; }
+  :root:not([data-print]), :root[data-theme] {
+    --bg: #fff; --surface: #fff; --surface-2: #fff; --ink: #000; --muted: #333; --line: #b9b9b9;
+    --accent: #000; --accent-soft: #fff; color-scheme: light;
+  }
+  body { background: #fff; color: #000; font-size: 10.5px; }
+  body::before, header.top, .toast, button, .seg, input[type=search], .edit-only, .adder, .pill { display: none !important; }
+  .wrap { max-width: none; padding-left: 0; padding-right: 0; }
+  main { padding-block: 0; gap: 10px; }
+  h1 { font-size: 19px; }
+  h2 { font-size: 14px; break-after: avoid; }
+  .card { border: 0; padding: 0; border-radius: 0; gap: 4px; }
+  .scroll { overflow: visible; }
+  .sticky1 th:first-child, .sticky1 td:first-child { position: static; }
+  th, td { padding: 2px 6px; }
+  th { font-size: 9.5px; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+  tbody tr:hover td { background: none; }
+  td.flash { animation: none; }
+}
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <div class="bar">
+      <div class="brand">Maple Valley Pricing<small id="effective"></small></div>
+      <select id="edsel" data-act="pickEd" aria-label="Price list edition" hidden></select>
+      <div class="status"><span class="pill" id="who"></span><span class="pill" id="sync">Loading prices…</span><span id="editSlot"></span><button id="backupBtn" data-act="backup" hidden title="Save a copy of every list now">Back up</button></div>
+    </div>
+    <nav class="tabs" id="tabs" aria-label="Price lists"></nav>
+  </div>
+</header>
+<main class="wrap" id="main">
+  <div class="empty"><strong>Loading prices…</strong><span>Prices come from the price book in Dropbox.</span></div>
+</main>
+<div class="toast" id="toast" hidden></div>
+<script src="shim.js"></script>
+<script>
+// Pricing engine: every price comes from the cost calculator (raw lumber cost, waste, overhead, sanding, margin).
+const Engine = (() => {
+  const MULT = { "4/4": 1, "5/4": 1.25, "6/4": 1.5, "7/4": 1.75, "8/4": 2, "10/4": 2.5, "12/4": 3 };
+  const num = v => (v === null || v === undefined || v === "" || isNaN(+v)) ? null : +v;
+  function calc(wood, th) {
+    const r = wood && wood.rows && wood.rows[th];
+    if (!r || num(r.cost) === null || !MULT[th]) return null;
+    const e = num(r.cost) * MULT[th] * (1 + (num(r.waste) || 0));
+    return e + (num(r.overhead) || 0) + (num(r.sanding) || 0) + e * (num(r.margin) || 0);
+  }
+  // panel price per sq ft for a wood and thickness ("3/8" and "16/4" are worked out from 4/4 and 8/4)
+  function panel(data, key, th) {
+    const w = data.woods[key];
+    if (!w) return null;
+    if (th === "3/8") { const p = calc(w, "4/4"); return p === null ? null : p - (num(w.d38) || 0); }
+    if (th === "16/4") { const p = calc(w, "8/4"); return p === null ? null : p * 2 + (num(data.settings.add16) || 0); }
+    return calc(w, th);
+  }
+  function rate(data, key, th, kind) {
+    const p = panel(data, key, th);
+    if (p === null) return null;
+    return kind === "board" ? p - (num(data.settings.board) || 0) : p;
+  }
+  const small = (data, v) => v === null ? null : v * (1 + (num(data.settings.small) || 0));
+  function postInch(data, key, size, layers) {
+    let t = 0;
+    for (const [th, n] of layers) { const r = rate(data, key, th, "panel"); if (r === null) return null; t += n * (size + 0.25) / 144 * r; }
+    return t;
+  }
+  function hollowInch(data, key, h) { const r = rate(data, key, h.th, "panel"); return r === null ? null : num(h.width) / 144 * r; }
+  function findRow(data, link) {
+    const [ck, rid] = link.split(":");
+    const c = data.customers[ck]; if (!c) return null;
+    for (const s of c.sections) for (const r of s.rows) if (r.id === rid) return { row: r, sec: s };
+    return null;
+  }
+  // price of one customer row in one wood column
+  function rowPrice(data, cust, sec, row, colLabel) {
+    const col = cust.woods.find(w => w[0] === colLabel);
+    if (!col || (row.skip && row.skip.includes(colLabel))) return null;
+    const key = col[1];
+    if (sec.kind === "fixed") return num(row.price);
+    if (sec.kind === "sizes") {
+      const r = rate(data, key, sec.th, "panel"); if (r === null || num(row.w) === null || num(row.l) === null) return null;
+      return num(row.w) * num(row.l) / 144 * r + (num(sec.edge) || 0) * 2 * (num(row.w) + num(row.l));
+    }
+    if (sec.kind === "posts") {
+      const recipe = (data.posts.solid.find(p => +p.size === num(row.size)) || {}).layers;
+      if (!recipe) return null;
+      const pi = postInch(data, key, num(row.size), recipe); return pi === null ? null : num(row.l) * pi + (num(row.add) || 0);
+    }
+    let src = row, ssec = sec;
+    if (row.link) { const f = findRow(data, row.link); if (!f) return null; src = f.row; ssec = f.sec; }
+    let t = num(src.mach) || 0;
+    for (const [th, kind, ref] of (src.comps || [])) {
+      const sq = ref === "row" ? num(src.sqft) : num((ssec.footages || {})[ref.slice(1)]);
+      const r = rate(data, key, th, kind);
+      if (sq === null || r === null) return null;
+      t += sq * r;
+    }
+    return t;
+  }
+  return { MULT, calc, panel, rate, small, postInch, hollowInch, rowPrice, num };
+})();
+if (typeof module !== "undefined") module.exports = Engine;
+// ---------- app state ----------
+const S = {
+  data: { settings: null, woods: {}, posts: null, customers: {}, log: { entries: [] } },
+  loaded: { settings: false, woods: false, customers: false, posts: false },
+  db: null, user: null, myId: null, canWrite: true,
+  tab: "costs", mode: { panels: "regular", posts: "regular" }, editing: false, search: "",
+  pending: {}, confirm: null, fresh: false,
+  shadow: {}, undo: [], dirty: false, restoring: false, backups: [],
+  ed: null, eds: null, edSubs: [], edCache: {}, edStarted: false, newEd: "",
+};
+const THICKS = ["3/8", "4/4", "5/4", "6/4", "8/4", "10/4", "12/4", "16/4"];
+const CALC_THICKS = ["4/4", "5/4", "6/4", "7/4", "8/4", "10/4", "12/4"];
+const SIZE_NOTE = { "3/8": 'from 1/2" stock', "4/4": '1/2"–7/8"', "5/4": '1"–1-1/16"', "6/4": '1-1/8"–1-1/4"', "8/4": '1-3/8"–1-3/4"', "10/4": "", "12/4": '2-1/2"–2-3/4"', "16/4": "" };
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const money = v => v === null || v === undefined || isNaN(v) ? "" : "$" + v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const clone = o => JSON.parse(JSON.stringify(o));
+const newId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const slug = s => (String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "list").slice(0, 30);
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 3500); }
+// every list shows woods in alphabetical order
+const abc = (x, y) => String(x).localeCompare(String(y), undefined, { sensitivity: "base", numeric: true });
+const woodsSorted = () => Object.entries(S.data.woods).sort((a, b) => abc(a[1].label, b[1].label));
+const colsSorted = cols => (cols || []).map((w, i) => [w, i]).sort((a, b) => abc(a[0][0], b[0][0]));
+const custSorted = () => Object.values(S.data.customers).sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
+const woodName = k => (S.data.woods[k] || {}).label || k;
+const ready = () => S.data.settings && S.loaded.woods && S.loaded.customers && S.loaded.posts;
+
+// ---------- editions: dated copies of the whole price book (e.g. Jan 2/2026, Jan 2/2027) ----------
+// "base" is the original price book at the top level of the database; later editions live under ed/<id>/.
+// The list of editions is pricing/editions: { current, list: [{ id, label, status: draft|current|past, ... }] }.
+const P = (path, eid = S.ed) => !eid || eid === "base" ? path : `ed/${eid}/${path}`;
+const edIndex = () => S.eds || { current: "base", list: [{ id: "base", label: (S.ed === "base" && S.data.settings && S.data.settings.effective) || "First edition", status: "current" }] };
+const edInfo = id => edIndex().list.find(e => e.id === id);
+const curId = () => edIndex().current || "base";
+const edLabel = id => { const e = edInfo(id); return (id === S.ed && S.data.settings && S.data.settings.effective) || (e && e.label) || "Edition"; };
+const edStatus = id => (edInfo(id) || {}).status || (id === curId() ? "current" : "past");
+const isLocked = () => edStatus(S.ed) === "past";
+const canEdit = () => S.canWrite && !isLocked();
+const draftId = () => (edIndex().list.find(e => e.status === "draft") || {}).id;
+const ED_RANK = { draft: 0, current: 1, past: 2 };
+const edOrder = () => edIndex().list.slice().sort((a, b) => (ED_RANK[a.status] - ED_RANK[b.status]) || String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+const edPrefix = () => S.ed === curId() ? "" : `${edLabel(S.ed)} ${edStatus(S.ed)}: `;
+const stripMeta = d => { const o = clone(d); delete o.updatedAt; delete o.updatedBy; return o; };
+const stampMeta = o => Object.assign(clone(o), { updatedBy: S.myId, updatedAt: new Date().toISOString() });
+let idxBusy = Promise.resolve();
+function writeIndex(fn) {
+  idxBusy = idxBusy.then(async () => { const ix = clone(edIndex()); fn(ix); S.eds = ix; await S.db.doc("pricing/editions").set(clone(ix)); })
+    .catch(e => toast("Couldn't save the list of editions: " + ((e && e.message) || "try again")));
+  return idxBusy;
+}
+function syncLabel() {      // the editions list shows each edition by its effective date
+  const e = edInfo(S.ed), lab = S.data.settings && S.data.settings.effective;
+  if (!S.eds || !e || !lab || e.label === lab) return;
+  writeIndex(ix => { const x = ix.list.find(y => y.id === S.ed); if (x) x.label = lab; });
+}
+// finish every save that's waiting (typing pauses are saved after a moment)
+async function flushAll() {
+  for (const k of Object.keys(S.pending)) { clearTimeout(S.pending[k].timer); flush(k); }
+  for (let i = 0; i < 100 && Object.keys(S.pending).length; i++) await new Promise(r => setTimeout(r, 100));
+  return !Object.keys(S.pending).length;
+}
+// read a whole edition straight from the database
+async function fetchEdition(eid) {
+  if (S.edCache[eid]) return clone(S.edCache[eid]);
+  const [st, po, wq, cq] = await Promise.all([S.db.doc(P("pricing/settings", eid)).get(), S.db.doc(P("pricing/posts", eid)).get(),
+    S.db.collection(P("woods", eid)).get(), S.db.collection(P("customers", eid)).get()]);
+  const out = { settings: st.exists ? stripMeta(st.data()) : null, posts: po.exists ? stripMeta(po.data()) : { woods: [], solid: [], hollow: [] }, woods: {}, customers: {} };
+  for (const d of wq.docs) out.woods[d.id] = stripMeta(d.data());
+  for (const d of cq.docs) out.customers[d.id] = stripMeta(d.data());
+  if ((edInfo(eid) || {}).status === "past") S.edCache[eid] = clone(out);     // past editions never change
+  return out;
+}
+// write a whole edition, removing woods and customers it doesn't have
+async function writeEdition(eid, d) {
+  delete S.edCache[eid];
+  const have = await fetchEdition(eid);
+  await S.db.doc(P("pricing/settings", eid)).set(stampMeta(d.settings));
+  await S.db.doc(P("pricing/posts", eid)).set(stampMeta(d.posts || { woods: [], solid: [], hollow: [] }));
+  for (const [k, v] of Object.entries(d.woods || {})) await S.db.doc(P("woods/" + k, eid)).set(stampMeta(v));
+  for (const [k, v] of Object.entries(d.customers || {})) await S.db.doc(P("customers/" + k, eid)).set(stampMeta(v));
+  for (const k of Object.keys(have.woods)) if (!(d.woods || {})[k]) await S.db.doc(P("woods/" + k, eid)).delete();
+  for (const k of Object.keys(have.customers)) if (!(d.customers || {})[k]) await S.db.doc(P("customers/" + k, eid)).delete();
+}
+
+// ---------- saving ----------
+function docFor(path) {
+  const [col, id] = path.split("/");
+  if (col === "pricing" && id === "settings") return S.data.settings;
+  if (col === "woods") return S.data.woods[id];
+  if (col === "customers") return S.data.customers[id];
+  if (col === "pricing" && id === "posts") return S.data.posts;
+  return null;
+}
+// key-order-proof JSON, so a doc coming back from the database compares equal to ours
+const stable = o => JSON.stringify(o, (k, v) => v && typeof v === "object" && !Array.isArray(v) ? Object.keys(v).sort().reduce((r, x) => (r[x] = v[x], r), {}) : v);
+function setDoc(path, val) {
+  const [col, id] = path.split("/");
+  if (col === "pricing" && id === "settings") S.data.settings = val;
+  else if (col === "pricing" && id === "posts") S.data.posts = val;
+  else if (col === "woods") { if (val) S.data.woods[id] = val; else delete S.data.woods[id]; }
+  else if (col === "customers") { if (val) S.data.customers[id] = val; else delete S.data.customers[id]; }
+}
+// ---------- undo: every change made while editing can be stepped back, newest first ----------
+function noteUndo(path, logText) {
+  const cur = stable(docFor(path) ?? null), prev = S.shadow[path] ?? "null";
+  S.shadow[path] = cur;
+  if (S.restoring) return;
+  const top = S.undo[S.undo.length - 1];
+  if (top && top.path === path && top.open) {          // still typing in the same box: one step
+    if (logText) { top.label = logText; top.open = false; }
+  } else if (prev !== cur) {
+    S.undo.push({ path, prev, label: logText || "last change", open: !logText });
+    if (S.undo.length > 200) S.undo.shift();
+  }
+  S.dirty = true;
+  refreshUndo();
+}
+function refreshUndo() {
+  const last = S.undo[S.undo.length - 1];
+  document.querySelectorAll('button[data-act="undo"]').forEach(b => {
+    b.disabled = !last; b.title = last ? "Undo: " + last.label : "Nothing to undo";
+    b.textContent = S.undo.length ? `Undo (${S.undo.length})` : "Undo";
+  });
+}
+function undoLast() {
+  const e = S.undo.pop(); if (!e) return;
+  const val = JSON.parse(e.prev);
+  setDoc(e.path, val);
+  S.restoring = true; save(e.path, "Undo – " + e.label, true); S.restoring = false;
+  if (!["costs", "panels", "posts", "new"].includes(S.tab) && !S.data.customers[S.tab]) { S.tab = "costs"; location.hash = "costs"; }
+  render(); toast("Undone: " + e.label);
+}
+function save(path, logText, now) {
+  if (!S.canWrite || !S.db || isLocked()) return;
+  noteUndo(path, logText);
+  const p = S.pending[path] || (S.pending[path] = { timer: null, writing: false, again: false, logs: [] });
+  if (logText) p.logs.push(logText);
+  clearTimeout(p.timer);
+  setSync("saving");
+  p.scheduled = true;
+  p.timer = setTimeout(() => flush(path), now ? 0 : 700);
+}
+async function flush(path) {
+  const p = S.pending[path];
+  if (!p) return;
+  if (p.writing) { p.again = true; return; }
+  p.scheduled = false;
+  p.writing = true;
+  const logs = p.logs.splice(0);
+  const doc = docFor(path);
+  try {
+    if (doc === null || doc === undefined) await S.db.doc(P(path)).delete();
+    else await S.db.doc(P(path)).set(Object.assign(clone(doc), { updatedBy: S.myId, updatedAt: new Date().toISOString() }));
+    if (path === "pricing/settings") syncLabel();
+    if (logs.length) await addLog(logs.map(t => edPrefix() + t));
+  } catch (e) {
+    p.writing = false;
+    if (e && e.code === "invalid_argument" && /permission|access|denied|level/i.test(e.message || "") || e.code === "not_granted") {
+      S.canWrite = false; delete S.pending[path]; setSync("readonly"); render(); return;
+    }
+    if (e && e.code === "unavailable" && !p.retried) { p.retried = true; p.writing = false; setTimeout(() => flush(path), 1200 + Math.random() * 800); return; }
+    setSync("error", (e && e.message) || "The change could not be saved."); delete S.pending[path]; return;
+  }
+  p.writing = false; p.retried = false;
+  if (p.again) { p.again = false; return flush(path); }
+  if (p.scheduled) return;
+  delete S.pending[path];
+  if (!Object.keys(S.pending).length) setSync("saved");
+}
+let logBusy = Promise.resolve();
+function addLog(texts) {
+  logBusy = logBusy.then(async () => {
+    const entries = (S.data.log.entries || []).slice();
+    const at = new Date().toISOString();
+    for (const t of texts) entries.unshift({ at, who: S.myId, text: t });
+    S.data.log = { entries: entries.slice(0, 150) };
+    await S.db.doc("pricing/log").set(clone(S.data.log));
+    if (S.tab === "costs") renderLog();
+  }).catch(() => {});
+  return logBusy;
+}
+function setSync(state, msg) {
+  const el = $("#sync");
+  el.className = "pill";
+  if (state === "saving") el.textContent = "Saving…";
+  else if (state === "saved") { el.textContent = "All changes saved"; el.classList.add("ok"); }
+  else if (state === "live") { el.textContent = "Up to date"; el.title = "Saved in Dropbox. Changes from the other computer show up here by themselves."; el.classList.add("ok"); }
+  else if (state === "readonly") { el.textContent = "View only"; }
+  else if (state === "error") { el.textContent = "Not saved"; el.classList.add("bad"); toast(msg); }
+  else if (state === "stale") { el.textContent = "Can't reach the price file in Dropbox"; el.classList.add("bad"); }
+  else el.textContent = state;
+}
+
+// ---------- path helpers for inputs ----------
+function getIn(o, path) { return path.reduce((a, k) => (a == null ? a : a[k]), o); }
+function setIn(o, path, v) { const last = path[path.length - 1]; const parent = getIn(o, path.slice(0, -1)); if (parent) parent[last] = v; }
+// dollar amounts in edit boxes show cents (5.7 -> 5.70); amounts with more decimals are left as typed
+const cents = v => v === null || v === undefined || v === "" || isNaN(+v) ? "" : Math.abs(+v * 100 - Math.round(+v * 100)) < 1e-9 ? (+v).toFixed(2) : String(v);
+function input(docPath, path, value, opts = {}) {
+  const type = opts.type || "num";
+  const blank = value === null || value === undefined || value === "" || (type !== "text" && isNaN(+value));
+  const shown = type === "pct" ? (blank ? "" : +(value * 100).toFixed(4)) : type === "money" ? cents(value) : (value ?? "");
+  const id = "f_" + (docPath + "_" + path.join("_")).replace(/[^A-Za-z0-9_-]/g, "_");
+  const attrs = `id="${id}" data-doc="${esc(docPath)}" data-path='${esc(JSON.stringify(path))}' data-type="${type}" data-label="${esc(opts.label || "")}" aria-label="${esc(opts.label || "")}"`;
+  if (!S.canWrite || !S.editing) return `<span>${blank && type !== "text" ? "" : type === "pct" ? esc(shown) + "%" : type === "money" ? money(+value) : esc(shown)}</span>`;
+  if (type === "text") return `<input type="text" class="${opts.cls || "wide"}" ${attrs} value="${esc(shown)}">`;
+  return `<input type="number" step="any" ${attrs} value="${esc(shown)}">`;
+}
+function readInput(el) {
+  const type = el.dataset.type;
+  if (type === "text") return el.value;
+  if (el.value.trim() === "") return null;
+  const v = parseFloat(el.value);
+  if (isNaN(v)) return null;
+  return type === "pct" ? Math.round(v * 1e6) / 1e8 : v;
+}
+document.addEventListener("input", e => {
+  const q = e.target.closest && e.target.closest("[data-quick]");
+  if (q) { const [th, f] = q.dataset.quick.split("|"); Q.rows[th][f] = readInput(q); saveQ(); updateCells(); return; }
+  const el = e.target.closest("[data-doc]");
+  if (el && el.tagName === "SELECT") return;
+  if (el) {
+    const doc = docFor(el.dataset.doc); if (!doc) return;
+    const path = JSON.parse(el.dataset.path);
+    if (el.dataset.old === undefined) el.dataset.old = JSON.stringify(getIn(doc, path) ?? null);
+    setIn(doc, path, readInput(el));
+    updateCells();
+    save(el.dataset.doc);
+    return;
+  }
+  if (e.target.id === "search") { S.search = e.target.value; renderTab(true); }
+  if (e.target.id === "newed") S.newEd = e.target.value;
+});
+document.addEventListener("change", e => {
+  if (e.target.matches && e.target.matches('input[type=file][data-file="restore"]')) {
+    const f = e.target.files && e.target.files[0]; e.target.value = "";
+    if (f) restoreFromFile(f);
+    return;
+  }
+  const el = e.target.closest("[data-doc]");
+  if (el) {
+    const doc = docFor(el.dataset.doc); if (!doc) return;
+    const path = JSON.parse(el.dataset.path);
+    const val = el.tagName === "SELECT" ? el.value : readInput(el);
+    if (el.tagName === "SELECT") { applySelect(el, doc, path, val); return; }
+    const old = el.dataset.old !== undefined ? JSON.parse(el.dataset.old) : null;
+    delete el.dataset.old;
+    if (JSON.stringify(old) !== JSON.stringify(val)) save(el.dataset.doc, describe(el, old, val));
+    if (el.dataset.rerender) render();
+    return;
+  }
+  const act = e.target.dataset.act;
+  if (act) onAction(act, e.target);
+});
+function fmtVal(v, type) { if (v === null || v === undefined || v === "") return "blank"; if (type === "pct") return +(v * 100).toFixed(2) + "%"; if (type === "money") return money(v); return String(v); }
+function describe(el, old, val) {
+  const label = el.dataset.label || "value";
+  return `${label}: ${fmtVal(old, el.dataset.type)} → ${fmtVal(val, el.dataset.type)}`;
+}
+
+// ---------- computed cells (updated in place while typing) ----------
+let CELLS = [];
+function cell(fn, cls = "price") { CELLS.push(fn); return `<td class="${cls}" data-fn="${CELLS.length - 1}"></td>`; }
+function updateCells(first) {
+  document.querySelectorAll("[data-fn]").forEach(td => {
+    let v; try { v = CELLS[+td.dataset.fn](); } catch (err) { v = null; }
+    const txt = v === null || v === undefined ? "–" : (typeof v === "number" ? money(v) : v);
+    if (td.textContent !== txt) {
+      td.textContent = txt;
+      td.classList.toggle("na", v === null || v === undefined);
+      if (!first) { td.classList.remove("flash"); void td.offsetWidth; td.classList.add("flash"); }
+    }
+  });
+}
+
+// ---------- rendering ----------
+function render() {
+  renderTabs();
+  document.body.classList.toggle("editing", S.editing && S.canWrite);
+  const st = S.data.settings;
+  $("#effective").textContent = st ? "Prices effective " + (st.effective || "") : "";
+  const es = $("#edsel");
+  if (S.edStarted) {
+    es.hidden = false;
+    es.innerHTML = edOrder().map(e => `<option value="${esc(e.id)}" ${e.id === S.ed ? "selected" : ""}>${esc(edLabel(e.id))} · ${e.status}</option>`).join("");
+  }
+  renderTab();
+}
+function renderTabs() {
+  const tabs = [["costs", "Costs"], ["panels", "Panels"], ["posts", "Posts"], ["|"]].concat(custSorted().map(c => [c.key, c.name]));
+  const html = tabs.map(([k, n]) => k === "|" ? `<span class="sep" aria-hidden="true"></span>` :
+    `<a href="#${esc(k)}" ${S.tab === k ? 'aria-current="page"' : ""}>${esc(n)}</a>`).join("") +
+    (canEdit() && ready() ? `<a href="#new-list" ${S.tab === "new-list" ? 'aria-current="page"' : ""}>+ Customer</a>` : "");
+  $("#tabs").innerHTML = html;
+}
+function renderTab(keepFocus) {
+  const focus = document.activeElement && document.activeElement.id ? { id: document.activeElement.id, s: document.activeElement.selectionStart, e: document.activeElement.selectionEnd } : null;
+  CELLS = [];
+  const main = $("#main");
+  if (!S.started) return;
+  if (!S.db) { main.innerHTML = `<div class="empty"><strong>Sign in to Claude to see the prices</strong><span>The price book is shared with signed-in people this page is shared with.</span></div>`; return; }
+  if (!ready()) {
+    renderEditSlot();
+    main.innerHTML = S.loaded.settings && !S.data.settings
+      ? `<div class="empty"><strong>No prices in the price book yet</strong><span>${S.canWrite ? "Load a backup file (from Dropbox › 2Pricelists › Backups) to bring every list in." : "Once the price list is loaded, every list shows up here."}</span>${S.canWrite ? fileBtn("Load a backup file") : ""}</div>`
+      : `<div class="empty"><strong>Loading prices…</strong><span>Prices come from the price book in Dropbox.</span></div>`;
+    return;
+  }
+  const t = S.tab;
+  if (t === "costs") main.innerHTML = viewCosts();
+  else if (t === "panels") main.innerHTML = viewPanels();
+  else if (t === "posts") main.innerHTML = viewPosts();
+  else if (t === "new-list") main.innerHTML = canEdit() ? viewNewList() : viewCosts();
+  else if (S.data.customers[t]) main.innerHTML = viewCustomer(S.data.customers[t]);
+  else { S.tab = "costs"; main.innerHTML = viewCosts(); }
+  if (S.edStarted) main.insertAdjacentHTML("afterbegin", edBanner());
+  renderEditSlot();
+  updateCells(true);
+  if (t === "costs") renderLog();
+  if (focus) { const el = document.getElementById(focus.id); if (el) { el.focus(); try { if (focus.s !== null) el.setSelectionRange(focus.s, focus.e); } catch (e) {} } }
+}
+
+// --- Costs ---
+function viewCosts() {
+  const st = S.data.settings;
+  const sp = "pricing/settings";
+  let h = `<div class="head-row"><h1>Costs</h1><span class="sub grow">Every price in every list is worked out from these numbers.</span></div>`;
+  h += `<div class="side">
+    <section class="card"><h2>Settings</h2><div class="fields">
+      <label class="field">Prices effective${input(sp, ["effective"], st.effective, { type: "text", cls: "mid", label: "Prices effective" })}</label>
+      <label class="field">Small-order markup %${input(sp, ["small"], st.small, { type: "pct", label: "Small-order markup" })}</label>
+      <label class="field">Board price = panel price minus $${input(sp, ["board"], st.board, { label: "Board discount per sq ft" })}</label>
+      <label class="field">16/4 = 2 × 8/4 plus $${input(sp, ["add16"], st.add16, { label: "16/4 add-on per sq ft" })}</label>
+      <label class="field" style="flex:1 1 100%">Note under the panel list${input(sp, ["notePanels"], st.notePanels, { type: "text", label: "Panel list note" })}</label>
+    </div>
+    <div class="sub">Panel price per sq ft = lumber cost × thickness factor × (1 + waste) + overhead + sanding + margin on the lumber.</div></section>
+    ${viewEditions()}
+    <section class="card"><h2>Recent changes</h2><div class="log" id="log"></div></section>
+    ${viewBackups()}
+  </div>`;
+  h += viewQuick();
+  h += `<div class="costs-grid">`;
+  for (const [k, w] of woodsSorted()) {
+    const dp = "woods/" + k;
+    const rows = CALC_THICKS.filter(th => w.rows && w.rows[th]);
+    const missing = CALC_THICKS.filter(th => !(w.rows && w.rows[th]));
+    h += `<section class="card"><div class="head-row"><h2 class="grow">${S.canWrite && S.editing ? input(dp, ["label"], w.label, { type: "text", cls: "mid", label: "Wood name" }) : esc(w.label)}</h2>
+      <label class="field" style="grid-auto-flow:column;align-items:center;gap:6px">3/8" = 4/4 minus $${input(dp, ["d38"], w.d38, { label: w.label + " 3/8 discount" })}</label></div>
+      <div class="scroll"><table><thead><tr><th class="name">Thickness</th><th>Lumber cost<small>$ / bd ft</small></th><th>Waste<small>%</small></th><th>Overhead<small>$ / sq ft</small></th><th>Sanding<small>$ / sq ft</small></th><th>Margin<small>% of lumber</small></th><th>Panel price<small>$ / sq ft</small></th><th class="edit-only"></th></tr></thead><tbody>`;
+    for (const th of rows) {
+      const L = `${w.label} ${th}`;
+      h += `<tr><td class="name"><b>${th}</b></td>
+        <td>${input(dp, ["rows", th, "cost"], w.rows[th].cost, { type: "money", label: L + " lumber cost" })}</td>
+        <td>${input(dp, ["rows", th, "waste"], w.rows[th].waste, { type: "pct", label: L + " waste" })}</td>
+        <td>${input(dp, ["rows", th, "overhead"], w.rows[th].overhead, { label: L + " overhead" })}</td>
+        <td>${input(dp, ["rows", th, "sanding"], w.rows[th].sanding, { label: L + " sanding" })}</td>
+        <td>${input(dp, ["rows", th, "margin"], w.rows[th].margin, { type: "pct", label: L + " margin" })}</td>
+        ${cell(() => Engine.calc(S.data.woods[k], th))}
+        <td class="edit-only">${delBtn(`delthick|${k}|${th}`, "Remove " + th)}</td></tr>`;
+    }
+    h += `</tbody></table></div>`;
+    if (S.canWrite && S.editing) {
+      h += `<div class="adder">${missing.length ? `<select id="addthick_${k}" aria-label="Thickness to add">${missing.map(t => `<option>${t}</option>`).join("")}</select><button data-act="addthick|${k}">Add thickness</button>` : ""}
+        ${usedBy(k).length ? `<span class="sub">Used by ${esc(usedBy(k).join(", "))}, so it can't be deleted.</span>` : delBtn(`delwood|${k}`, "Delete this wood", true)}</div>`;
+    }
+    h += `</section>`;
+  }
+  h += `</div>`;
+  if (S.canWrite) {
+    h += S.editing
+      ? `<section class="card"><h2>Add a wood</h2><div class="adder"><input type="text" id="newwood" class="mid" placeholder="e.g. Hickory" aria-label="New wood name"><button class="primary" data-act="addwood">Add wood</button><span class="sub">It starts with 4/4 to 8/4 rows. Fill in the lumber costs and it shows up on the Panels list.</span></div></section>`
+      : "";
+  }
+  return h;
+}
+// --- Quick quote: a scratch chart anyone (viewers too) can type into. It never touches the price book;
+// each person's numbers stay on their own screen (remembered in this browser only).
+const QKEY = "mvp-quick-v1";
+const QDEF = { rows: {
+  "4/4": { cost: null, waste: 0.25, overhead: 2, sanding: 0.5, margin: 0.12 },
+  "5/4": { cost: null, waste: 0.25, overhead: 2.5, sanding: 0.5, margin: 0.12 },
+  "6/4": { cost: null, waste: 0.25, overhead: 3, sanding: 0.5, margin: 0.12 },
+  "7/4": { cost: null, waste: 0.35, overhead: 3.5, sanding: 0.5, margin: 0.12 },
+  "8/4": { cost: null, waste: 0.40, overhead: 4, sanding: 0.5, margin: 0.12 },
+  "10/4": { cost: null, waste: 0.25, overhead: 5, sanding: 0.5, margin: 0.12 },
+  "12/4": { cost: null, waste: 0.25, overhead: 6, sanding: 0.5, margin: 0.12 },
+} };
+let Q = (() => { try { const s = JSON.parse(localStorage.getItem(QKEY)); if (s && s.rows) return s; } catch (e) {} return clone(QDEF); })();
+const saveQ = () => { try { localStorage.setItem(QKEY, JSON.stringify(Q)); } catch (e) {} };
+function quickPrice(th) {   // same formula as the price book; a blank lumber cost counts as $0
+  const r = Q.rows[th]; if (!r) return null;
+  return Engine.calc({ rows: { [th]: Object.assign({}, r, { cost: Engine.num(r.cost) || 0 }) } }, th);
+}
+function qIn(th, f, type, label) {
+  const v = Q.rows[th][f];
+  const shown = v === null || v === undefined || v === "" ? "" : type === "pct" ? +(v * 100).toFixed(4) : f === "cost" ? cents(v) : v;
+  return `<input type="number" step="any" id="q_${th.replace("/", "_")}_${f}" data-quick="${th}|${f}" data-type="${type}" value="${esc(shown)}" aria-label="${esc(th + " " + label)}">`;
+}
+function viewQuick() {
+  let h = `<section class="card"><div class="head-row"><h2 class="grow">Quick quote</h2>
+    <button data-act="quickreset" title="Put the test numbers back">Reset</button></div>
+    <div class="sub">Try out numbers for a quote. Nothing here changes the price lists, and your numbers stay on your screen only.</div>
+    <div class="scroll"><table class="sticky1"><thead><tr><th class="name">Thickness</th><th>Lumber cost<small>$ / bd ft</small></th><th>Waste<small>%</small></th><th>Overhead<small>$ / sq ft</small></th><th>Sanding<small>$ / sq ft</small></th><th>Margin<small>% of lumber</small></th><th>Sq ft price<small>$ / sq ft</small></th></tr></thead><tbody>`;
+  for (const th of CALC_THICKS) {
+    if (!Q.rows[th]) continue;
+    h += `<tr><td class="name"><b>${th}</b></td><td>${qIn(th, "cost", "num", "lumber cost")}</td><td>${qIn(th, "waste", "pct", "waste")}</td>
+      <td>${qIn(th, "overhead", "num", "overhead")}</td><td>${qIn(th, "sanding", "num", "sanding")}</td><td>${qIn(th, "margin", "pct", "margin")}</td>${cell(() => quickPrice(th))}</tr>`;
+  }
+  return h + `</tbody></table></div></section>`;
+}
+function usedBy(k) {
+  const out = [];
+  for (const c of custSorted()) if ((c.woods || []).some(w => w[1] === k)) out.push(c.name);
+  if (S.data.posts && S.data.posts.woods.some(w => w[1] === k)) out.push("Posts");
+  return out;
+}
+async function renderLog() {
+  const el = $("#log"); if (!el) return;
+  const entries = (S.data.log.entries || []).slice(0, 60);
+  if (!entries.length) { el.innerHTML = `<span class="sub">Changes you or your brother make show up here.</span>`; return; }
+  let names = {};
+  const ids = [...new Set(entries.map(e => e.who).filter(Boolean))];
+  if (S.user && ids.length) { try { names = await S.user.profiles(ids); } catch (e) {} }
+  el.innerHTML = "";
+  for (const e of entries) {
+    const d = document.createElement("div");
+    const when = new Date(e.at);
+    const b = document.createElement("b"); b.textContent = (e.who && names[e.who] && names[e.who].name) || (e.who && e.who === S.myId ? "You" : "Someone");
+    const s = document.createElement("span"); s.textContent = " · " + when.toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+    const t = document.createElement("div"); t.style.border = "0"; t.style.padding = "0"; t.textContent = e.text;
+    d.append(b, s, t); el.append(d);
+  }
+}
+
+// --- Panels ---
+function viewPanels() {
+  const small = S.mode.panels === "small";
+  let h = `<div class="head-row"><h1 class="grow">${small ? "Small Orders Panel Prices" : "Panel Prices"}</h1>
+    <div class="seg" role="group" aria-label="Price list"><button data-act="mode|panels|regular" aria-pressed="${!small}">Regular</button><button data-act="mode|panels|small" aria-pressed="${small}">Small orders</button></div>${printBtn()}</div>
+    <div class="sub">Per square foot. Effective ${esc(S.data.settings.effective)}.${small ? ` Small orders are regular prices plus ${+(S.data.settings.small * 100).toFixed(2)}%.` : ""}</div>`;
+  h += `<section class="card"><div class="scroll"><table class="sticky1"><thead><tr><th class="name">Wood</th>${THICKS.map(t => `<th>${t}<small>${esc(SIZE_NOTE[t])}</small></th>`).join("")}</tr></thead><tbody>`;
+  for (const [k, w] of woodsSorted()) {
+    h += `<tr><td class="name">${esc(w.label)}</td>${THICKS.map(th => cell(() => { const p = Engine.panel(S.data, k, th); return small ? Engine.small(S.data, p) : p; })).join("")}</tr>`;
+  }
+  h += `</tbody></table></div>`;
+  if (S.data.settings.notePanels) h += `<div class="footnotes">${esc(S.data.settings.notePanels)}</div>`;
+  return h + `</section>`;
+}
+
+// --- Posts ---
+const WALL = { "4/4": 0.75, "5/4": 1, "6/4": 1.25, "8/4": 1.75 };
+const hollowLabel = th => `Hollow posts (${th} wall)`;
+const suggestWidth = (size, th) => Math.round((2 * size + 2 * (size - 2 * (WALL[th] || 1)) + 1) * 100) / 100;
+function sel(docPath, path, options, value, label, vt) {
+  const id = "s_" + (docPath + "_" + path.join("_")).replace(/[^A-Za-z0-9_-]/g, "_");
+  return `<select id="${id}" data-doc="${esc(docPath)}" data-path='${esc(JSON.stringify(path))}' data-vt="${vt || "str"}" data-label="${esc(label)}" aria-label="${esc(label)}">${options.map(o => `<option value="${esc(o)}" ${String(o) === String(value) ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
+}
+function viewPosts() {
+  const P = S.data.posts; const small = S.mode.posts === "small"; const ed = S.editing && S.canWrite; const dp = "pricing/posts";
+  let h = `<div class="head-row"><h1 class="grow">${small ? "Post Prices – Small Orders" : "Post Prices"}</h1>
+    <div class="seg" role="group" aria-label="Price list"><button data-act="mode|posts|regular" aria-pressed="${!small}">Regular</button><button data-act="mode|posts|small" aria-pressed="${small}">Small orders</button></div>${printBtn()}</div>
+    <div class="sub">Price per inch of finished length, worked out from the panel prices on the Costs tab. Effective ${esc(S.data.settings.effective)}.${small ? ` Small orders add ${+(S.data.settings.small * 100).toFixed(2)}%.` : ""}</div>`;
+  // posts: Wormy first (the main item), then alphabetical
+  const woods = colsSorted(P.woods).map(([w]) => w).filter(w => S.data.woods[w[1]]).sort((x, y) => (y[1] === "wm") - (x[1] === "wm"));
+  const sm = v => small ? Engine.small(S.data, v) : v;
+  if (ed) {
+    h += `<section class="card"><h2>Wood columns</h2><div class="chips">${colsSorted(P.woods).map(([w, i]) => `<span class="chip">${esc(w[0])} <span class="sub">(${esc(woodName(w[1]))})</span>${delBtn(`delpostcol|${i}`, "Remove column " + w[0])}</span>`).join("")}</div>
+      <div class="adder"><select id="pcolwood" aria-label="Wood for new column">${woodsSorted().map(([k, w]) => `<option value="${esc(k)}">${esc(w.label)}</option>`).join("")}</select>
+      <input type="text" id="pcollabel" class="mid" placeholder="Column name" aria-label="Column name"><button data-act="addpostcol">Add column</button></div></section>`;
+  }
+  // solid posts
+  const sizes = P.solid.map(p => p.size);
+  h += `<section class="card"><h2>Solid posts</h2>
+    <div class="formula">Price per inch = (post size + 1/4") ÷ 144 × panel price per sq ft, for every layer glued up. Each layer is priced at its own thickness.</div>
+    <div class="scroll"><table class="sticky1"><thead><tr><th class="name">Size</th>${ed ? "<th class=\"name\">Glued up from</th>" : ""}${woods.map(w => `<th>${esc(w[0])}</th>`).join("")}${ed ? "<th></th>" : ""}</tr></thead><tbody>`;
+  P.solid.forEach((p, i) => {
+    const base = ["solid", i];
+    let name = `${p.size}" × ${p.size}"<span class="note">${esc(p.layers.map(([t, n]) => n + " × " + t).join(" + "))}</span>`;
+    let rec = "";
+    if (ed) {
+      name = `${input(dp, [...base, "size"], p.size, { label: "Post size (inches)" })}"`;
+      rec = `<td class="name"><div class="chips">${p.layers.map((l, j) => `<span class="chip">${input(dp, [...base, "layers", j, 1], l[1], { label: `${p.size}" post layer count` })} ×
+        ${sel(dp, [...base, "layers", j, 0], ["4/4", "5/4", "6/4", "8/4", "10/4", "12/4"], l[0], `${p.size}" post layer thickness`)}${p.layers.length > 1 ? delBtn(`dellayer|${i}|${j}`, "Remove layer") : ""}</span>`).join("")}
+        <button data-act="addlayer|${i}">+ layer</button></div></td>`;
+    }
+    h += `<tr><td class="name">${name}</td>${rec}${woods.map(w => cell(() => { const q = S.data.posts.solid[i]; return q ? sm(Engine.postInch(S.data, w[1], +q.size, q.layers.map(([t, n]) => [t, +n || 0]))) : null; })).join("")}${ed ? `<td>${delBtn(`delsolid|${i}`, `Delete ${p.size}" post`)}</td>` : ""}</tr>`;
+  });
+  h += `</tbody></table></div>`;
+  if (ed) h += `<div class="adder"><input type="number" step="any" id="newsolid" placeholder="Size" aria-label="New solid post size"> inch
+      <select id="newsolidth" aria-label="Layer thickness">${["4/4", "5/4", "6/4", "8/4"].map(t => `<option ${t === "8/4" ? "selected" : ""}>${t}</option>`).join("")}</select>
+      × <input type="number" step="1" id="newsolidn" value="2" aria-label="Number of layers">
+      <button data-act="addsolid">+ Add solid size</button><span class="sub">Add more layers after, for posts glued from mixed thicknesses.</span></div>`;
+  h += `</section>`;
+  // hollow posts, grouped by wall thickness
+  const walls = ["4/4", "5/4", "6/4", "8/4"].filter(t => P.hollow.some(x => x.th === t));
+  for (const th of walls) {
+    h += `<section class="card"><h2>${esc(hollowLabel(th))}</h2>
+      <div class="formula">Price per inch = board width needed ÷ 144 × ${th} panel price per sq ft.</div>
+      <div class="scroll"><table class="sticky1"><thead><tr><th class="name">Size</th>${ed ? "<th>Board width needed<small>inches, all 4 sides</small></th>" : ""}${woods.map(w => `<th>${esc(w[0])}</th>`).join("")}${ed ? "<th></th>" : ""}</tr></thead><tbody>`;
+    P.hollow.forEach((x, i) => {
+      if (x.th !== th) return;
+      const base = ["hollow", i];
+      h += `<tr><td class="name">${ed ? input(dp, [...base, "size"], x.size, { label: "Hollow post size (inches)" }) + '"' : `${x.size}" × ${x.size}"`}</td>
+        ${ed ? `<td>${input(dp, [...base, "width"], x.width, { label: `${x.size}" hollow board width` })}</td>` : ""}
+        ${woods.map(w => cell(() => { const q = S.data.posts.hollow[i]; return q ? sm(Engine.hollowInch(S.data, w[1], q)) : null; })).join("")}
+        ${ed ? `<td>${delBtn(`delhollow|${i}`, `Delete ${x.size}" hollow post`)}</td>` : ""}</tr>`;
+    });
+    h += `</tbody></table></div></section>`;
+  }
+  if (ed) h += `<section class="card"><h2>Add a hollow post size</h2><div class="adder">
+      <label class="field">Wall<select id="newhth" aria-label="Wall thickness">${["4/4", "5/4", "6/4", "8/4"].map(t => `<option>${t}</option>`).join("")}</select></label>
+      <label class="field">Size (inches)<input type="number" step="any" id="newhsize" aria-label="Hollow post size"></label>
+      <label class="field">Board width needed (inches)<input type="number" step="any" id="newhwidth" placeholder="auto" aria-label="Board width needed"></label>
+      <button class="primary" data-act="addhollow">+ Add hollow size</button></div>
+      <div class="sub">Board width needed = the four sides laid flat: 2 × size + 2 × (size − both walls) + 1" for cutting. Leave it blank and it's filled in for you (a 6" post with a 4/4 wall needs 22"). Change it any time.</div></section>`;
+  // notes
+  const notes = S.data.settings.postNotes || [];
+  if (ed) {
+    h += `<section class="card"><h2>Notes under the post list</h2>${notes.map((n, i) => `<div class="adder">${input("pricing/settings", ["postNotes", i], n, { type: "text", label: "Post note" })}${delBtn(`delpostnote|${i}`, "Delete note")}</div>`).join("")}
+      <div class="adder"><button data-act="addpostnote">+ Add note</button></div></section>`;
+  } else if (notes.length) h += `<div class="footnotes">${notes.map(n => `<div>${esc(n)}</div>`).join("")}</div>`;
+  return h;
+}
+
+// --- Customers ---
+// --- Print: Claude doesn't let the page open the print window, so Print builds a PDF of the list
+// (plain Helvetica, nothing to download) and offers it to save; it opens in any PDF viewer to print.
+const PDFW = { F1: [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584, 761, 556, 0, 222, 556, 333, 1000, 556, 556, 333, 1000, 667, 333, 1000, 0, 611, 0, 0, 222, 222, 333, 333, 350, 556, 1000, 333, 1000, 500, 333, 944, 0, 500, 667, 278, 333, 556, 556, 556, 556, 260, 556, 333, 737, 370, 556, 584, 333, 737, 333, 400, 584, 333, 333, 333, 556, 537, 278, 333, 333, 365, 556, 834, 834, 834, 611, 667, 667, 667, 667, 667, 667, 1000, 722, 667, 667, 667, 667, 278, 278, 278, 278, 722, 722, 778, 778, 778, 778, 778, 584, 778, 722, 722, 722, 722, 667, 667, 611, 556, 556, 556, 556, 556, 556, 889, 500, 556, 556, 556, 556, 278, 278, 278, 278, 556, 556, 556, 556, 556, 556, 556, 584, 611, 556, 556, 556, 556, 500, 556, 500], F2: [278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611, 975, 722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556, 333, 556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611, 611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584, 761, 556, 0, 278, 556, 500, 1000, 556, 556, 333, 1000, 667, 333, 1000, 0, 611, 0, 0, 278, 278, 500, 500, 350, 556, 1000, 333, 1000, 556, 333, 944, 0, 500, 667, 278, 333, 556, 556, 556, 556, 280, 556, 333, 737, 370, 556, 584, 333, 737, 333, 400, 584, 333, 333, 333, 611, 556, 278, 333, 333, 365, 556, 834, 834, 834, 611, 722, 722, 722, 722, 722, 722, 1000, 722, 667, 667, 667, 667, 278, 278, 278, 278, 722, 722, 778, 778, 778, 778, 778, 584, 778, 722, 722, 722, 722, 667, 667, 611, 556, 556, 556, 556, 556, 556, 889, 556, 556, 556, 556, 556, 278, 278, 278, 278, 611, 611, 611, 611, 611, 611, 611, 584, 611, 611, 611, 611, 611, 556, 611, 556] };
+const CP1252 = (() => { const m = new Map(); const d = new TextDecoder("windows-1252");
+  for (let b = 128; b < 256; b++) m.set(d.decode(new Uint8Array([b])), b); return m; })();
+function pdfBytes(str) { // text -> WinAnsi codes
+  const out = [];
+  for (const ch of str) { const c = ch.codePointAt(0);
+    if (c < 128) out.push(c); else if (CP1252.has(ch)) out.push(CP1252.get(ch)); else out.push(63); }
+  return out;
+}
+function pdfWidth(str, font, size) {
+  let w = 0; for (const c of pdfBytes(str)) w += c < 32 ? 0 : (PDFW[font][c - 32] || 556);
+  return w * size / 1000;
+}
+function pdfStr(str) {
+  return "(" + pdfBytes(str).map(c => c === 40 || c === 41 || c === 92 ? "\\" + String.fromCharCode(c)
+    : c < 32 || c > 126 ? "\\" + c.toString(8).padStart(3, "0") : String.fromCharCode(c)).join("") + ")";
+}
+// read the list off the screen in reading order: title, notes, section headings, tables
+function pdfBlocks(cust) {
+  const blocks = [];
+  // customer lists leave out the shop's working numbers: part footages, the sq ft and machining columns, colour
+  const skip = n => n.matches && (n.matches("button, .seg, input, select, .edit-only, .adder, .pill, .edbanner, script, style, [hidden]")
+    || cust && n.matches(".fields, .head-row > .sub"));
+  // leave out the shop's own notes (how prices are worked out) — the print goes to customers
+  const forCustomer = s => s.replace(/,? worked out from the panel prices on the Costs tab/i, "")
+    .replace(/\s*Prices update by themselves when costs change\.?/i, "")
+    .replace(/\s*Small orders (are regular prices plus|add) [\d.]+%\.?/i, "")
+    .replace(/^Price per inch = .*$/i, "").replace(/^\d+ × \d+\/4( \+ \d+ × \d+\/4)*$/, "").trim();
+  const lines = n => (n.innerText || "").split("\n").map(s => forCustomer(s.replace(/\s+/g, " ").trim())).filter(Boolean);
+  function walk(n) {
+    if (n.nodeType === 3) { const t = n.textContent.replace(/\s+/g, " ").trim(); if (t) blocks.push({ t: "p", lines: [t] }); return; }
+    if (n.nodeType !== 1 || skip(n)) return;
+    if (n.tagName === "H1") return blocks.push({ t: "h1", text: cust ? n.innerText.trim().replace(/\s+per set$/i, "") : n.innerText.trim() });
+    if (n.tagName === "H2") return blocks.push({ t: "h2", text: n.innerText.trim() });
+    if (n.tagName === "TABLE") {
+      const cellOf = c => {
+        const ls = lines(c), code = c.querySelector(".code");   // keep a gap between a part code and its name
+        if (code && ls.length) { const ct = code.textContent.trim(); if (ct && ls[0].startsWith(ct)) ls[0] = ct + "  " + ls[0].slice(ct.length).trim(); }
+        return { lines: ls.length ? ls : [""], align: getComputedStyle(c).textAlign === "left" || c.classList.contains("name") ? "left" : "right" };
+      };
+      const hr = n.querySelector("thead tr");
+      const drop = new Set(cust && hr ? [...hr.children].map((c, i) => /^(sq\s*ft|mach)$/i.test(c.textContent.trim()) ? i : -1).filter(i => i >= 0) : []);
+      const cellsOf = r => [...r.children].filter((c, i) => !skip(c) && !drop.has(i)).map(cellOf);
+      const head = [...n.querySelectorAll("thead tr")].map(cellsOf);
+      const body = [...n.querySelectorAll("tbody tr")].map(cellsOf).filter(r => r.some(c => c.lines.join("")));
+      return blocks.push({ t: "table", head, body, color: cust ? "none" : undefined });
+    }
+    if (n.classList.contains("fields")) {
+      const items = [...n.querySelectorAll(".field")].map(f => lines(f).join(": "));
+      if (items.length) blocks.push({ t: "p", lines: [items.join("     ")] });
+      return;
+    }
+    if (n.querySelector("h1, h2, table, .fields") || [...n.children].some(skip)) { [...n.childNodes].forEach(walk); return; }
+    const ls = lines(n); if (ls.length) blocks.push({ t: "p", lines: ls, small: n.classList.contains("sub") || n.classList.contains("footnotes") || n.classList.contains("formula") });
+  }
+  walk($("#main"));
+  return blocks;
+}
+const BIZ = { name: "Maple Valley Inc", phone: "519-923-6980", email: "sales@maplevalleyinc.ca" };
+// Posts print like the shop's own post sheet: one table, sizes as fractions, hollow posts as bands
+function postsBlocks() {
+  const main = $("#main"), out = [];
+  const h1 = main.querySelector("h1"); if (h1) out.push({ t: "h1", text: h1.innerText.trim() });
+  const eff = S.data.settings.effective;
+  out.push({ t: "p", small: true, lines: [`Price per inch of finished length. Effective ${eff}.`] });
+  const frac = t => { const m = /^([\d.]+)"/.exec(t); if (!m) return t; const v = +m[1], w = Math.floor(v), f = Math.round((v - w) * 4);
+    return (w ? String(w) : "") + (f ? (w ? " " : "") + ["", "1/4", "1/2", "3/4"][f] : ""); };
+  const table = { t: "table", head: [], body: [], color: "0 0.69 0.94", plainFirst: true };
+  main.querySelectorAll("table").forEach((tb, ti) => {
+    if (ti === 0) table.head = [[...tb.querySelectorAll("thead th")].map((th, i) => {
+      const words = th.firstChild ? th.firstChild.textContent.trim().split(/\s+/) : [""];
+      const lines = i === 0 ? ["", "Size"] : words.length > 1 ? [words.slice(0, -1).join(" "), words[words.length - 1]] : ["", words[0]];
+      return { lines, align: i === 0 ? "left" : "right", multi: true };
+    })];
+    else { const sec = tb.closest("section"), h2 = sec && sec.querySelector("h2");
+      table.body.push({ band: h2 ? h2.innerText.trim().replace(/\b\w/g, c => c.toUpperCase()) : "Hollow Posts" }); }
+    tb.querySelectorAll("tbody tr").forEach(tr => {
+      const tds = [...tr.children];
+      table.body.push(tds.map((td, i) => ({ lines: [i === 0 ? frac(td.innerText.trim()) : td.innerText.trim()], align: i === 0 ? "left" : "right" })));
+    });
+  });
+  out.push(table);
+  // the add-ons only: "per inch" and "finished length" are already said under the title
+  const notes = [...main.querySelectorAll(".footnotes")].flatMap(n => n.innerText.split("\n").map(s => s.trim()).filter(Boolean))
+    .filter(s => !/^prices are per inch\.?$/i.test(s) && !/finished length/i.test(s));
+  if (notes.length) out.push({ t: "p", lines: notes, center: true, bold: true });
+  return out;
+}
+function buildPdf(blocks, fs) {
+  const M = 36, PAD = 4;
+  let FS = fs || 8.5;
+  const tableWidth = (b, fs) => {
+    const all = b.head.concat(b.body).filter(r => !r.band);
+    const n = Math.max(...all.map(r => r.length));
+    const ws = Array(n).fill(0);
+    for (const [rows, f] of [[b.head, "F2"], [b.body.filter(r => !r.band), "F1"]]) for (const r of rows) r.forEach((c, i) => {
+      for (const l of c.lines) ws[i] = Math.max(ws[i], pdfWidth(l, f, fs) + 2 * PAD); });
+    return ws;
+  };
+  const widest = Math.max(0, ...blocks.filter(b => b.t === "table").map(b => tableWidth(b, FS).reduce((a, x) => a + x, 0)));
+  const land = widest > 612 - 2 * M;
+  const PW = land ? 792 : 612, PH = land ? 612 : 792, AW = PW - 2 * M;
+  if (widest > AW) FS = Math.max(5.5, FS * AW / widest);
+  const LH = FS * 1.25, pages = [];
+  // lift "Effective <date>" out of the line under the title onto the title line
+  blocks = blocks.map(b => ({ ...b }));
+  blocks.forEach((b, i) => {
+    const nx = blocks[i + 1];
+    if (b.t !== "h1" || !nx || nx.t !== "p") return;
+    nx.lines = nx.lines.map(l => l.replace(/\s*Effective ([^.]*)\.?/i, (m, d) => { b.date = "Effective " + d.trim(); return ""; }).trim()).filter(Boolean);
+  });
+  blocks = blocks.filter(b => !(b.t === "p" && !b.lines.length));
+  const shared = {};
+  for (const b of blocks.filter(b => b.t === "table")) {
+    const w = tableWidth(b, FS); b.cols = w.length;
+    shared[b.cols] = shared[b.cols] ? shared[b.cols].map((x, i) => Math.max(x, w[i])) : w;
+  }
+  let ops, y, dl;
+  const dls = [];   // the same drawing, kept as plain shapes for the on-screen preview
+  const text = (s, x, yy, f, size, gray) => { ops.push(`${gray ? "0.33 g" : "0 g"} BT /${f} ${size.toFixed(2)} Tf ${x.toFixed(2)} ${yy.toFixed(2)} Td ${pdfStr(s)} Tj ET`); dl.push({ t: "text", s, x, y: yy, f, size, gray }); };
+  const line = (x1, y1, x2, y2, gray, w) => { ops.push(`${gray} G ${w} w ${x1.toFixed(2)} ${y1.toFixed(2)} m ${x2.toFixed(2)} ${y2.toFixed(2)} l S`); dl.push({ t: "line", x1, y1, x2, y2, gray, w }); };
+  const rect = (fill, x, yy, w, h) => { ops.push(`${fill} rg ${x.toFixed(2)} ${yy.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f`); dl.push({ t: "rect", fill, x, y: yy, w, h }); };
+  const centre = (s, yy, f, size) => text(s, (PW - pdfWidth(s, f, size)) / 2, yy, f, size);
+  const newPage = () => {
+    ops = []; pages.push(ops); dl = []; dls.push(dl); y = PH - M;
+    // business letterhead: full on the first page, one line on the rest
+    if (pages.length === 1) {
+      y -= 18; centre(BIZ.name, y, "F2", 18);
+      y -= 15; centre(BIZ.phone, y, "F1", 11);
+      y -= 14; centre(BIZ.email, y, "F1", 11);
+      y -= 8; line(M, y, PW - M, y, 0, 1.2); y -= 4;
+    } else {
+      y -= 9; centre(`${BIZ.name}  ·  ${BIZ.phone}  ·  ${BIZ.email}`, y, "F1", 8);
+      y -= 5; line(M, y, PW - M, y, 0, 0.6); y -= 2;
+    }
+  };
+  const room = h => { if (y - h < M) newPage(); };
+  const wrap = (s, f, size, maxW) => { const out = []; let cur = "";
+    for (const w of s.split(" ")) { const t = cur ? cur + " " + w : w; if (pdfWidth(t, f, size) > maxW && cur) { out.push(cur); cur = w; } else cur = t; }
+    if (cur) out.push(cur); return out; };
+  newPage();
+  blocks.forEach((b, bi) => {
+    if (b.t === "h1") {   // title centred, effective date on the same line at the right
+      room(26); y -= 17;
+      const tw = pdfWidth(b.text, "F2", 16), dw = b.date ? pdfWidth(b.date, "F2", 10) : 0;
+      const tx = (PW + tw) / 2 > PW - M - dw - 8 ? M : (PW - tw) / 2;   // a long title moves left to clear the date
+      text(b.text, tx, y, "F2", 16);
+      if (b.date) text(b.date, PW - M - dw, y, "F2", 10);
+      y -= 6; return;
+    }
+    if (b.t === "h2") { room(12 + 4 * LH); y -= 10; text(b.text, M, y, "F2", 11); y -= 4; return; }
+    if (b.t === "p") {
+      const size = b.small ? FS : FS + 0.5, f = b.bold ? "F2" : "F1";
+      for (const l of b.lines) for (const w of wrap(l, f, size, AW)) { room(size * 1.35); y -= size * 1.35;
+        text(w, b.center ? (PW - pdfWidth(w, f, size)) / 2 : M, y, f, size, b.small && !b.bold); }
+      y -= 3; return;
+    }
+    // every table with the same columns shares one set of widths, so the columns line up down the page
+    const ws = shared[b.cols].slice(), total = ws.reduce((a, x) => a + x, 0);
+    if (total < AW) { const extra = (AW - total) / ws.length; for (let i = 0; i < ws.length; i++) ws[i] += extra; }
+    const xs = ws.reduce((a, w, i) => (a.push(a[i] + w), a), [M]);
+    const fill = b.color || "1 1 0";   // yellow like the shop's own price sheets (posts use their blue)
+    const drawRow = (r, f, top) => {
+      if (r.band) {                      // a section band across the whole table
+        const h = LH + 4;
+        rect(fill, M, y - h + 1, AW, h - 0.4);
+        text(r.band, (PW - pdfWidth(r.band, "F2", FS + 1)) / 2, y - LH - 0.5, "F2", FS + 1);
+        y -= h; line(M, y + 1, M + AW, y + 1, 0.25, 0.8); return;
+      }
+      const h = Math.max(...r.map(c => c.lines.length)) * LH + 3;
+      // the heading row, and the name column
+      const fillW = top ? AW : (!b.plainFirst && r[0] && r[0].align === "left" ? ws[0] : 0);
+      if (fillW && fill !== "none") rect(fill, M, y - h + 1, fillW, h - 0.4);
+      r.forEach((c, i) => c.lines.forEach((l, k) => {
+        const sub = top && k > 0 && !c.multi;
+        const yy = y - LH * (k + 1) + 1, sz = sub ? FS * 0.85 : FS, ff = sub ? "F1" : f;
+        const x = c.align === "left" ? xs[i] + PAD : c.align === "center" ? (xs[i] + xs[i + 1] - pdfWidth(l, ff, sz)) / 2 : xs[i + 1] - PAD - pdfWidth(l, ff, sz);
+        text(l, x, yy, ff, sz, sub);
+      }));
+      y -= h; line(M, y + 1, M + AW, y + 1, top ? 0.25 : 0.72, top ? 0.8 : 0.4);
+    };
+    const rowH = r => r.band ? LH + 4 : Math.max(...r.map(c => c.lines.length)) * LH + 3;
+    const headH = b.head.reduce((a, r) => a + rowH(r), 0);
+    room(headH + rowH(b.body[0] || [{ lines: [""] }])); y -= 2;
+    b.head.forEach(r => drawRow(r, "F2", true));
+    for (const r of b.body) {
+      if (y - rowH(r) < M) { newPage(); b.head.forEach(h => drawRow(h, "F2", true)); }
+      drawRow(r, "F1", false);
+    }
+    y -= 6;
+  });
+  // assemble the file
+  const objs = [];
+  const add = s => (objs.push(s), objs.length);
+  const font1 = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
+  const font2 = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+  const pagesId = objs.length + 1; objs.push(null);
+  const kids = [];
+  for (const p of pages) {
+    const body = p.join("\n");
+    const c = add(`<< /Length ${body.length} >>\nstream\n${body}\nendstream`);
+    kids.push(add(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /Font << /F1 ${font1} 0 R /F2 ${font2} 0 R >> >> /Contents ${c} 0 R >>`));
+  }
+  objs[pagesId - 1] = `<< /Type /Pages /Kids [${kids.map(k => k + " 0 R").join(" ")}] /Count ${kids.length} >>`;
+  const cat = add(`<< /Type /Catalog /Pages ${pagesId} 0 R /PageMode /UseNone >>`);
+  let out = "%PDF-1.4\n%\xE2\xE3\xCF\xD3\n"; const offs = [];
+  objs.forEach((o, i) => { offs.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+  const xref = out.length;
+  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offs.map(o => String(o).padStart(10, "0") + " 00000 n \n").join("");
+  out += `trailer\n<< /Size ${objs.length + 1} /Root ${cat} 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  const bytes = new Uint8Array(out.length); for (let i = 0; i < out.length; i++) bytes[i] = out.charCodeAt(i) & 255;
+  bytes.preview = { PW, PH, pages: dls };
+  return bytes;
+}
+// ---------- print preview: shows the PDF's pages before anything is saved ----------
+function drawPreviewPage(canvas, pv, page, cssW) {
+  const s = cssW / pv.PW, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(pv.PW * s * dpr); canvas.height = Math.round(pv.PH * s * dpr);
+  canvas.style.width = Math.round(pv.PW * s) + "px"; canvas.style.height = Math.round(pv.PH * s) + "px";
+  const c = canvas.getContext("2d");
+  c.setTransform(s * dpr, 0, 0, s * dpr, 0, 0);
+  c.fillStyle = "#fff"; c.fillRect(0, 0, pv.PW, pv.PH);
+  const rgb = str => { const v = String(str).trim().split(/\s+/).map(Number); return v.length === 3 ? `rgb(${v.map(x => Math.round(x * 255)).join(",")})` : `rgb(${[0, 0, 0].map(() => Math.round(v[0] * 255)).join(",")})`; };
+  for (const d of page) {
+    if (d.t === "rect") { c.fillStyle = rgb(d.fill); c.fillRect(d.x, pv.PH - d.y - d.h, d.w, d.h); }
+    else if (d.t === "line") { c.strokeStyle = rgb(d.gray); c.lineWidth = d.w; c.beginPath(); c.moveTo(d.x1, pv.PH - d.y1); c.lineTo(d.x2, pv.PH - d.y2); c.stroke(); }
+    else { c.fillStyle = d.gray ? "rgb(84,84,84)" : "#000"; c.font = `${d.f === "F2" ? "bold " : ""}${d.size}px Helvetica, Arial, sans-serif`; c.textBaseline = "alphabetic"; c.fillText(d.s, d.x, pv.PH - d.y); }
+  }
+}
+function showPreview(filename, bytes, canSave) {
+  return new Promise(resolve => {
+    const pv = bytes.preview, n = pv.pages.length;
+    const wrap = document.createElement("div"); wrap.className = "pv-back";
+    wrap.innerHTML = `<div class="pv" role="dialog" aria-modal="true" aria-label="Print preview">
+      <div class="pv-head"><div><b>${esc(filename)}</b><span class="sub"> · ${n} page${n === 1 ? "" : "s"}${pv.PW > pv.PH ? ", landscape" : ""} · ${esc(edLabel(S.ed))} edition${edStatus(S.ed) === "current" ? "" : " (" + edStatus(S.ed) + ")"}</span></div></div>
+      <div class="pv-pages"></div>
+      <div class="pv-foot">${canSave ? "" : `<span class="sub grow">Saving a PDF isn't available in this view.</span>`}<button data-pv="cancel">Cancel</button>${canSave ? `<button class="primary" data-pv="save">Save PDF</button>` : ""}</div></div>`;
+    document.body.append(wrap);
+    const box = wrap.querySelector(".pv-pages");
+    const cssW = Math.min(760, box.clientWidth - 32);
+    pv.pages.forEach(p => { const cv = document.createElement("canvas"); cv.className = "pv-page"; drawPreviewPage(cv, pv, p, cssW); box.append(cv); });
+    const done = v => { document.removeEventListener("keydown", onKey); wrap.remove(); resolve(v); };
+    const onKey = e => { if (e.key === "Escape") done(false); };
+    document.addEventListener("keydown", onKey);
+    wrap.addEventListener("click", e => { const b = e.target.closest("[data-pv]"); if (b) done(b.dataset.pv === "save"); else if (e.target === wrap) done(false); });
+    const first = wrap.querySelector('[data-pv="save"]') || wrap.querySelector('[data-pv="cancel"]'); first.focus();
+  });
+}
+const pdfPages = bytes => { const m = /\/Count (\d+)/.exec(new TextDecoder("latin1").decode(bytes)); return m ? +m[1] : 1; };
+async function printList(btn) {
+  const h1 = $("#main h1");
+  const title = (h1 ? h1.innerText : "Price list").trim() || "Price list";
+  let dl = null;
+  try { dl = await claude.use("downloads"); } catch (e) {}
+  let bytes;
+  try {
+    const cust = !!S.data.customers[S.tab];
+    const blocks = S.tab === "posts" ? postsBlocks() : pdfBlocks(cust);
+    bytes = buildPdf(blocks);
+    // customer lists go out on one sheet: tighten the type until it fits
+    for (let fs = 8.25; cust && pdfPages(bytes) > 1 && fs >= 5.5; fs -= 0.25) bytes = buildPdf(blocks, fs);
+  }
+  catch (e) { console.error(e); toast("Couldn't make the PDF for this list."); return; }
+  const filename = title.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim() + ".pdf";
+  if (!(await showPreview(filename, bytes, !!dl))) return;    // look it over first; Cancel saves nothing
+  if (btn) btn.disabled = true;
+  try {
+    await dl.save({ filename, data: new Blob([bytes], { type: "application/pdf" }) });
+    toast("PDF saved. Open it to print.");
+  } catch (e) {
+    if (e && e.code === "declined") return;
+    toast(e && e.code === "rate_limited" ? "Another save is waiting. Try again in a moment." : "Couldn't save the PDF here.");
+  } finally { if (btn) btn.disabled = false; }
+}
+function printBtn() {
+  return `<button data-act="print" title="Print this price list">Print</button>`;
+}
+// Edit items / Done editing / Undo live in the frozen header, so they stay in reach however far down you scroll
+const EDIT_HINT = { costs: "Change costs and settings, add or remove woods and thicknesses", posts: "Add, change or delete post sizes" };
+function renderEditSlot() {
+  const slot = $("#editSlot"); if (!slot) return;
+  const t = S.tab, show = ready() && S.canWrite && (t === "costs" || t === "posts" || !!S.data.customers[t]);
+  slot.innerHTML = show ? editToggle(EDIT_HINT[t] || "Add, change or delete items") : "";
+}
+function editToggle(hint) {
+  if (!S.canWrite) return `<span class="pill">View only</span>`;
+  if (isLocked()) return `<span class="pill">Locked · past edition</span>`;
+  const last = S.undo[S.undo.length - 1];
+  const undo = S.editing ? `<button data-act="undo" ${last ? "" : "disabled"} title="${esc(last ? "Undo: " + last.label : "Nothing to undo")}">${S.undo.length ? `Undo (${S.undo.length})` : "Undo"}</button>` : "";
+  return undo + `<button data-act="toggleEdit" class="${S.editing ? "primary" : ""}" title="${esc(hint)}">${S.editing ? "Done editing" : "Edit items"}</button>`;
+}
+function delBtn(act, label, wide) {
+  const armed = S.confirm === act;
+  return `<button class="${armed ? "confirm" : "ghost"}" data-act="${esc(act)}" aria-label="${esc(label)}" title="${esc(label)}">${armed ? "Delete?" : wide ? esc(label) : "✕"}</button>`;
+}
+function compLabel(comps, sec) {
+  return comps.map(([th, kind, ref]) => `${th} ${kind}${ref === "row" ? "" : " × " + ref.slice(1)}`).join(" + ");
+}
+function compOptions(sec, current) {
+  const opts = new Map();
+  for (const th of THICKS) for (const kind of ["panel", "board"]) opts.set(JSON.stringify([[th, kind, "row"]]), `${th} ${kind} × sq ft`);
+  for (const r of sec.rows) if (r.comps && !(r.comps.length === 1 && r.comps[0][2] === "row")) opts.set(JSON.stringify(r.comps), compLabel(r.comps));
+  const cur = JSON.stringify(current || []);
+  if (!opts.has(cur)) opts.set(cur, compLabel(current || []));
+  return [...opts].map(([v, l]) => `<option value='${esc(v)}' ${v === cur ? "selected" : ""}>${esc(l)}</option>`).join("");
+}
+function viewCustomer(c) {
+  const dp = "customers/" + c.key;
+  const ed = S.editing && S.canWrite;
+  const q = S.search.trim().toLowerCase();
+  let h = `<div class="head-row"><h1 class="grow">${ed ? input(dp, ["title"], c.title, { type: "text", cls: "wide", label: c.name + " list title" }) : esc(c.title || c.name)}</h1>
+    <input type="search" id="search" class="search" placeholder="Find a part" value="${esc(S.search)}" aria-label="Find a part">${printBtn()}</div>`;
+  h += `<div class="sub">Effective ${esc(S.data.settings.effective)}. Prices update by themselves when costs change.</div>`;
+  if (ed) {
+    h += `<section class="card"><h2>List setup</h2><div class="fields">
+      <label class="field">Tab name${input(dp, ["name"], c.name, { type: "text", cls: "mid", label: "Tab name" })}</label></div>
+      <div class="chips"><span class="sub">Wood columns:</span>${colsSorted(c.woods).map(([w, i]) => `<span class="chip">${esc(w[0])} <span class="sub">(${esc(woodName(w[1]))})</span>${delBtn(`delcol|${c.key}|${i}`, "Remove column " + w[0])}</span>`).join("")}</div>
+      <div class="adder"><select id="colwood" aria-label="Wood for new column">${woodsSorted().map(([k, w]) => `<option value="${esc(k)}">${esc(w.label)}</option>`).join("")}</select>
+      <input type="text" id="collabel" class="mid" placeholder="Column name, e.g. Hickory" aria-label="Column name"><button data-act="addcol|${c.key}">Add column</button>
+      <span class="grow"></span>${delBtn(`delcust|${c.key}`, "Delete this customer list", true)}</div></section>`;
+  }
+  const woods = colsSorted(c.woods).map(([w]) => w);
+  c.sections.forEach((sec, si) => {
+    const rows = sec.rows.map((r, ri) => [r, ri]).filter(([r]) => !q || [r.part, r.code, r.sub].join(" ").toLowerCase().includes(q) || sec.kind === "sizes" && `${r.w} x ${r.l}`.includes(q));
+    if (q && !rows.length) return;
+    h += `<section class="card"><div class="head-row"><h2 class="grow">${ed ? input(dp, ["sections", si, "title"], sec.title, { type: "text", cls: "wide", label: "Section name" }) : esc(sec.title)}</h2>`;
+    if (sec.kind === "sizes") h += `<span class="sub">${esc(sec.th)} panel price × sq ft${sec.edge ? " + edges at " : ""}</span>${sec.edge ? (ed ? input(dp, ["sections", si, "edge"], sec.edge, { type: "money", label: sec.title + " edge $ per inch" }) : `<span class="sub">${money(sec.edge)}/inch</span>`) : ""}`;
+    if (ed) h += delBtn(`delsec|${c.key}|${si}`, "Delete section", true);
+    h += `</div>`;
+    if (sec.footages && Object.keys(sec.footages).length) {
+      h += `<div class="fields">${Object.entries(sec.footages).map(([n, v]) => `<label class="field">${esc(n)} (sq ft)${ed ? input(dp, ["sections", si, "footages", n], v, { label: `${sec.title} ${n} sq ft` }) : `<span style="color:var(--ink)">${esc(v)}</span>`}</label>`).join("")}</div>`;
+    }
+    h += `<div class="scroll"><table class="sticky1"><thead><tr><th class="name">${sec.kind === "sizes" || sec.kind === "posts" ? "Size" : "Part"}</th>`;
+    if (ed) h += sec.kind === "parts" ? `<th>Sq ft</th><th>Machining $</th><th>Priced as</th>` : sec.kind === "fixed" ? `<th>Price $</th>` : sec.kind === "sizes" ? `<th>Width</th><th>Length</th>` : `<th>Size</th><th>Length</th><th>Add $</th>`;
+    else if (sec.kind === "parts") h += `<th>Sq ft</th><th>Mach</th>`;
+    h += woods.map(w => `<th>${esc(w[0])}</th>`).join("") + (ed ? `<th></th>` : "") + `</tr></thead><tbody>`;
+    for (const [r, ri] of rows) {
+      const base = ["sections", si, "rows", ri];
+      let name;
+      if (sec.kind === "sizes") name = `${r.w ?? "?"}" × ${r.l ?? "?"}"`;
+      else if (sec.kind === "posts") name = `${r.size}" × ${r.size}" × ${r.l}"`;
+      else name = ed ? `${r.code !== undefined ? input(dp, [...base, "code"], r.code, { type: "text", cls: "mid", label: "Part #" }) : ""}${input(dp, [...base, "part"], r.part, { type: "text", label: "Part name" })}`
+        : `${r.code ? `<span class="code">${esc(r.code)}</span>` : ""}${esc(r.part)}${r.sub ? `<span class="note">${esc(r.sub)}</span>` : ""}${r.note ? `<span class="note">${esc(r.note)}</span>` : ""}${r.label ? `<span class="note">${esc(r.label)}</span>` : ""}`;
+      h += `<tr><td class="name">${name}</td>`;
+      if (sec.kind === "parts") {
+        const linked = r.link;
+        if (ed) {
+          h += linked ? `<td colspan="3" class="formula">${esc(r.note || "Linked")}: uses the ${esc(r.link.split(":")[0].toUpperCase())} item</td>`
+            : `<td>${(r.comps || []).some(x => x[2] === "row") ? input(dp, [...base, "sqft"], r.sqft, { label: `${r.part} sq ft` }) : `<span class="sub">uses footages</span>`}</td>
+               <td>${input(dp, [...base, "mach"], r.mach, { type: "money", label: `${r.part} machining` })}</td>
+               <td><select class="comps" data-doc="${esc(dp)}" data-path='${esc(JSON.stringify([...base, "comps"]))}' aria-label="Priced as" id="sel_${c.key}_${si}_${ri}">${compOptions(sec, r.comps)}</select></td>`;
+        } else {
+          const src = linked ? null : r;
+          h += `<td>${src && src.sqft !== null && src.sqft !== undefined ? esc(src.sqft) : ""}</td><td>${src && src.mach ? money(src.mach) : ""}</td>`;
+        }
+      } else if (sec.kind === "fixed") {
+        if (ed) h += `<td>${input(dp, [...base, "price"], r.price, { type: "money", label: `${r.part} price` })}</td>`;
+      } else if (sec.kind === "sizes") {
+        if (ed) h += `<td>${input(dp, [...base, "w"], r.w, { label: "Width" })}</td><td>${input(dp, [...base, "l"], r.l, { label: "Length" })}</td>`;
+      } else if (sec.kind === "posts") {
+        if (ed) h += `<td><select data-doc="${esc(dp)}" data-path='${esc(JSON.stringify([...base, "size"]))}' id="psel_${c.key}_${si}_${ri}" aria-label="Post size">${S.data.posts.solid.map(p => `<option value="${p.size}" ${p.size === r.size ? "selected" : ""}>${p.size}"</option>`).join("")}</select></td>
+          <td>${input(dp, [...base, "l"], r.l, { label: "Length" })}</td><td>${input(dp, [...base, "add"], r.add, { type: "money", label: "Add-on" })}</td>`;
+      }
+      h += woods.map(w => cell(() => { const cc = S.data.customers[c.key]; if (!cc) return null; const s2 = cc.sections[si]; return s2 && s2.rows[ri] ? Engine.rowPrice(S.data, cc, s2, s2.rows[ri], w[0]) : null; })).join("");
+      if (ed) h += `<td>${delBtn(`delrow|${c.key}|${si}|${ri}`, "Delete " + (r.part || name))}</td>`;
+      h += `</tr>`;
+    }
+    h += `</tbody></table></div>`;
+    if (sec.note) h += `<div class="footnotes">${esc(sec.note)}</div>`;
+    if (ed) h += `<div class="adder"><button data-act="addrow|${c.key}|${si}">+ Add ${sec.kind === "sizes" || sec.kind === "posts" ? "size" : "item"}</button></div>`;
+    h += `</section>`;
+  });
+  if (ed) h += `<section class="card"><h2>Add a section</h2><div class="adder"><input type="text" id="secname" class="mid" placeholder="e.g. 8/4 Material" aria-label="Section name">
+    <select id="secthick" aria-label="Priced from">${THICKS.map(t => `<option ${t === "4/4" ? "selected" : ""}>${t}</option>`).join("")}</select>
+    <select id="seckind" aria-label="Price type"><option value="panel">panel price</option><option value="board">board price</option></select>
+    <button data-act="addsec|${c.key}">Add section</button></div></section>`;
+  return h;
+}
+function viewNewList() {
+  return `<h1>New customer list</h1><section class="card"><div class="adder">
+    <input type="text" id="custname" class="mid" placeholder="Customer name" aria-label="Customer name">
+    <button class="primary" data-act="addcust">Create list</button></div>
+    <div class="sub">It starts with one section and the six usual woods. Add items, sections and wood columns from there.</div></section>`;
+}
+
+// ---------- backups ----------
+// A full copy of every list goes into the price book's own backup shelf each time someone presses
+// Done editing (or Back up), and a copy is written to Dropbox when this viewer has Dropbox connected.
+const DBX_DIR = "/Maple Valley Inc/2Pricelists/Backups";
+const KEEP_BACKUPS = 40;
+const stamp = d => { const p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}-${p(d.getMinutes())}-${p(d.getSeconds())}`; };
+// a backup holds every edition; "data" is the current edition on its own, so older readers still work
+async function collectBook() {
+  const ix = clone(edIndex()), byId = {};
+  for (const e of ix.list) { byId[e.id] = await fetchEdition(e.id); if (byId[e.id].settings && byId[e.id].settings.effective) e.label = byId[e.id].settings.effective; }
+  return { index: ix, byId };
+}
+let backupBusy = Promise.resolve();
+function backupNow(note, btn) {
+  backupBusy = backupBusy.then(() => doBackup(note, btn)).catch(() => {});
+  return backupBusy;
+}
+async function doBackup(note, btn) {
+  if (!S.db || !S.canWrite || !S.edStarted) return;
+  if (btn) btn.disabled = true;
+  await flushAll();
+  const d = new Date(), at = d.toISOString(), id = at.replace(/[:.]/g, "-");
+  let book;
+  try { book = await collectBook(); if (!book.byId[book.index.current] || !book.byId[book.index.current].settings) throw new Error("the price book didn't load"); }
+  catch (e) { if (btn) btn.disabled = false; toast("The backup could not be made: " + ((e && e.message) || "try again")); return; }
+  const full = { app: "Maple Valley Pricing", at, note, current: book.index.current, data: book.byId[book.index.current], editions: book };
+  const json = JSON.stringify(full, null, 1);
+  const eds = Object.keys(book.byId);
+  try {   // one document per edition: a single document holds at most 256 KB
+    for (const eid of eds) await S.db.doc(`backups/${id}/eds/${eid}`).set({ json: JSON.stringify(book.byId[eid]) });
+    await S.db.doc("backups/" + id).set({ at, who: S.myId, note, v: 2, index: JSON.stringify(book.index), eds });
+  } catch (e) {
+    if (btn) btn.disabled = false;
+    toast("The backup could not be saved: " + ((e && e.message) || "try again")); return;
+  }
+  const dbx = await dropboxCopy(`Pricing backup ${stamp(d)}.json`, json);
+  // keep a short index for the Backups list, and let the oldest copies go
+  const list = [{ id, at, who: S.myId, note, eds, dropbox: dbx === "ok" }].concat(S.backups || []);
+  const keep = list.slice(0, KEEP_BACKUPS), gone = list.slice(KEEP_BACKUPS);
+  S.backups = keep;
+  try { await S.db.doc("pricing/backups").set({ list: keep }); } catch (e) {}
+  for (const g of gone) {
+    for (const eid of g.eds || []) { try { await S.db.doc(`backups/${g.id}/eds/${eid}`).delete(); } catch (e) {} }
+    try { await S.db.doc("backups/" + g.id).delete(); } catch (e) {}
+  }
+  if (btn) btn.disabled = false;
+  const where = dbx === "ok" ? " here and to Dropbox" : "";
+  const why = { ok: "", needs_reauth: " Dropbox needs reconnecting in claude.ai Settings → Connectors.",
+    server_not_connected: " (Dropbox isn't connected here, so no Dropbox copy.)", not_in_manifest: " (Dropbox is turned off for this page, so no Dropbox copy.)",
+    approval_required: " (Dropbox wasn't allowed this time, so no Dropbox copy.)", unavailable: "" }[dbx];
+  toast(`Backed up${where}.` + (why !== undefined ? why : " The Dropbox copy didn't go through this time."));
+  if (S.tab === "costs" && !S.editing) renderTab();
+}
+let dbxReady = false;
+async function dropboxCopy(name, json) {
+  let mcp = null;
+  try { mcp = await claude.use("mcp"); } catch (e) {}
+  if (!mcp) return "unavailable";
+  try {
+    if (!dbxReady) {
+      try { await mcp.callTool("Dropbox", "create_folder", { path: DBX_DIR }); }
+      catch (e) { if (!e || e.code !== "tool_error") throw e; }      // usually: the folder is already there
+      dbxReady = true;
+    }
+    await mcp.callTool("Dropbox", "create_file", { path: DBX_DIR + "/" + name, content: json });
+    await pruneDropbox(mcp, DBX_DIR, /^Pricing backup .+\.json$/i);
+    try { await programCopy(mcp); } catch (e) { console.warn("Program copy skipped", e && e.code); }
+    return "ok";
+  } catch (e) { return (e && e.code) || "error"; }
+}
+// The program itself: a copy of this page's file rides along as program-source.txt. When it differs from the
+// last copy sent, it goes to the same Backups folder (newest DBX_KEEP kept), so a changed program is saved once.
+// WHEN REPUBLISHING THIS PAGE: also publish this same file as "program-source.txt" (text/plain), or the copy goes stale.
+const PROG_DIR = DBX_DIR;   // same folder as the price backups
+const hashText = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16) + "-" + s.length; };
+async function programCopy(mcp) {
+  let src;
+  return;   // the Windows app is installed, not a page, so there is no page copy to send
+  if (!src || src.length < 1000) return;
+  const h = hashText(src);
+  try { const s = await S.db.doc("pricing/program").get(); if (s.exists && s.data().hash === h) return; } catch (e) {}
+  await mcp.callTool("Dropbox", "create_file", { path: `${PROG_DIR}/All Pricelists page ${stamp(new Date())}.html`, content: src });
+  try { await S.db.doc("pricing/program").set({ hash: h, at: new Date().toISOString() }); } catch (e) {}
+  await pruneDropbox(mcp, PROG_DIR, /^All Pricelists page .+\.html$/i);
+}
+// Dropbox keeps only the newest DBX_KEEP copies in a folder: when a new one goes in, the oldest go to Dropbox's
+// Deleted files (still recoverable there). Only files whose names match are touched.
+const DBX_KEEP = 2;
+async function pruneDropbox(mcp, dir, re) {
+  try {
+    const files = [];
+    let res = (await mcp.callTool("Dropbox", "list_folder", { path: dir, recursive: false }, { cache: false })).payload || {};
+    for (let page = 0; page < 10; page++) {
+      for (const f of res.entries || []) if (f.object_type === "file" && re.test(f.name || "")) files.push(f);
+      if (!res.has_more || !res.cursor) break;
+      res = (await mcp.callTool("Dropbox", "list_folder", { cursor: res.cursor }, { cache: false })).payload || {};
+    }
+    files.sort((a, b) => String(b.name).localeCompare(String(a.name)));   // names carry the date and time, newest first
+    const old = files.slice(DBX_KEEP);
+    if (old.length) await mcp.callTool("Dropbox", "delete", { entries: old.map(f => ({ source_path: f.file_id || f.path })) });
+  } catch (e) { console.warn("Dropbox tidy-up skipped", e && e.code); }   // the new backup is already saved either way
+}
+async function loadBackup(id) {
+  const s = await S.db.doc("backups/" + id).get();
+  if (!s.exists) throw new Error("That backup is no longer there.");
+  const m = s.data();
+  if (m.json) return JSON.parse(m.json);                    // older backups: one list
+  const index = JSON.parse(m.index), byId = {};
+  for (const eid of m.eds || []) {
+    const d = await S.db.doc(`backups/${id}/eds/${eid}`).get();
+    if (!d.exists) throw new Error("Part of that backup is missing.");
+    byId[eid] = JSON.parse(d.data().json);
+  }
+  return { app: "Maple Valley Pricing", at: m.at, note: m.note, current: index.current, data: byId[index.current], editions: { index, byId } };
+}
+async function downloadBackup(id, btn) {
+  let dl = null; try { dl = await claude.use("downloads"); } catch (e) {}
+  if (!dl) { toast("Downloading isn't available in this view."); return; }
+  if (btn) btn.disabled = true;
+  try {
+    const b = await loadBackup(id);
+    await dl.save({ filename: `Pricing backup ${stamp(new Date(b.at))}.json`, data: new Blob([JSON.stringify(b, null, 1)], { type: "application/json" }) });
+  } catch (e) { if (!e || e.code !== "declined") toast((e && e.message) || "Couldn't download that backup."); }
+  finally { if (btn) btn.disabled = false; }
+}
+const fileBtn = label => `<label class="filebtn"><input type="file" accept=".json,application/json" data-file="restore">${esc(label)}</label>`;
+async function restoreBackup(id, btn) {
+  if (btn) btn.disabled = true;
+  let b;
+  try { b = await loadBackup(id); } catch (e) { toast(e.message); if (btn) btn.disabled = false; return; }
+  return restoreData(b, btn);
+}
+// a backup file picked from the computer (e.g. one of the Dropbox copies)
+async function restoreFromFile(file) {
+  let b;
+  try { b = JSON.parse(await file.text()); } catch (e) { toast("That file isn't a price book backup."); return; }
+  if (!b || !b.data || !b.data.settings || !b.data.woods || !b.data.customers) { toast("That file isn't a price book backup."); return; }
+  return restoreData(b, null);
+}
+async function restoreData(b, btn) {
+  if (!S.db || !S.canWrite) return;
+  const whole = !!(b.editions && b.editions.byId && b.editions.index);
+  if (!whole && isLocked()) { toast("That backup holds one list. Open the current or draft edition to restore it into."); return; }
+  if (btn) btn.disabled = true;
+  if (!(await flushAll())) { toast("Still saving — try again in a moment."); if (btn) btn.disabled = false; return; }
+  if (ready()) await backupNow("Before restoring");        // so a restore can itself be undone from this list
+  setSync("saving"); S.edCache = {};
+  try {
+    if (whole) {
+      for (const [eid, d] of Object.entries(b.editions.byId)) await writeEdition(eid, d);
+      // the editions list: as it was in the backup, plus any newer editions the backup didn't know about
+      const merged = clone(b.editions.index);
+      for (const e of edIndex().list) if (!merged.list.some(x => x.id === e.id)) {
+        const x = clone(e); if (x.status !== "past") x.status = merged.list.some(y => y.status === "draft") ? "past" : "draft"; merged.list.push(x);
+      }
+      await writeIndex(ix => { ix.current = merged.current; ix.list = merged.list; });
+      if (!edInfo(S.ed)) S.ed = curId();
+    } else await writeEdition(S.ed, b.data);
+  } catch (e) { setSync("error", "The restore stopped part way: " + ((e && e.message) || "") + " Try it again."); if (btn) btn.disabled = false; return; }
+  S.undo = []; S.dirty = false; S.editing = false; S.edCache = {};
+  subscribeEd();
+  await addLog([`Restored the backup from ${new Date(b.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` + (whole ? "" : ` into ${edLabel(S.ed)}`)]);
+  setSync("saved"); render(); toast("Restored. Everything is back the way it was in that backup.");
+}
+function edBanner() {
+  const st = edStatus(S.ed); if (st === "current") return "";
+  const cur = edLabel(curId());
+  return `<div class="edbanner ${st}"><span>${st === "draft"
+    ? `<b>Draft: ${esc(edLabel(S.ed))}.</b> Not sent to customers yet. Customers still have ${esc(cur)}.`
+    : `<b>Past edition: ${esc(edLabel(S.ed))}.</b> Locked, for looking back and printing only.`}</span><button data-act="openEd|${esc(curId())}">Go to current (${esc(cur)})</button></div>`;
+}
+function viewEditions() {
+  const w = S.canWrite, dft = draftId(), cur = curId();
+  const rows = edOrder().map(e => {
+    const act = "makecur|" + e.id, armed = S.confirm === act, btns = [];
+    if (e.id !== S.ed) btns.push(`<button data-act="openEd|${esc(e.id)}">Open</button>`);
+    if (w && e.status === "draft") {
+      btns.push(`<button data-act="${esc(act)}" class="${armed ? "confirm" : "primary"}">${armed ? "Make current? Customers get this list" : "Make current"}</button>`);
+      btns.push(delBtn("deldraft|" + e.id, "Delete draft", true));
+    }
+    return `<div class="bk"><span><b>${esc(edLabel(e.id))}</b> <span class="edtag ${e.status}">${e.status}</span>${e.id === S.ed ? ` <span class="sub">· showing</span>` : ""}</span>${btns.length ? `<span class="bk-btns">${btns.join("")}</span>` : ""}</div>`;
+  }).join("");
+  const add = !w ? "" : dft ? `<div class="sub">Finish the ${esc(edLabel(dft))} draft (Make current) or delete it before starting another.</div>`
+    : `<div class="adder"><input type="text" id="newed" class="mid" placeholder="e.g. Jan 2/2027" value="${esc(S.newEd)}" aria-label="Effective date for the new edition"><button data-act="newed">Start new edition</button></div>
+      <div class="sub">Copies the current list (${esc(edLabel(cur))}) into a draft you can change. Customers keep ${esc(edLabel(cur))} until you press Make current.</div>`;
+  return `<section class="card"><h2>Editions</h2><div class="bk-list">${rows}</div>${add}</section>`;
+}
+async function switchEd(id) {
+  if (!id || id === S.ed || !edInfo(id)) { render(); return; }
+  if (!(await flushAll())) { toast("Still saving — try again in a moment."); render(); return; }
+  if (S.editing && S.dirty) backupNow("After editing");
+  S.editing = false; S.undo = []; S.dirty = false; S.shadow = {}; S.confirm = null; S.search = "";
+  S.ed = id; subscribeEd();
+  render(); window.scrollTo({ top: 0 });
+}
+async function newEdition(label, btn) {
+  if (!S.canWrite) return;
+  if (!label) { toast("Type the effective date for the new edition first, e.g. Jan 2/2027."); const i = $("#newed"); if (i) i.focus(); return; }
+  if (draftId()) { toast("There's already a draft. Make it current or delete it first."); return; }
+  if (edIndex().list.some(e => String(edLabel(e.id)).toLowerCase() === label.toLowerCase())) { toast(`There's already an edition called ${label}.`); return; }
+  if (btn) btn.disabled = true;
+  if (!(await flushAll())) { toast("Still saving — try again in a moment."); if (btn) btn.disabled = false; return; }
+  const from = curId();
+  setSync("saving");
+  try {
+    const src = await fetchEdition(from);
+    if (!src.settings) throw new Error("the current list didn't load");
+    const fromLabel = src.settings.effective || edLabel(from);
+    const id = "e" + Date.now().toString(36);
+    await writeEdition(id, Object.assign(src, { settings: Object.assign(src.settings, { effective: label }) }));
+    await writeIndex(ix => {
+      const f = ix.list.find(e => e.id === from); if (f) f.label = fromLabel;
+      ix.list.push({ id, label, status: "draft", createdAt: new Date().toISOString(), createdBy: S.myId, from });
+    });
+    S.newEd = "";
+    await addLog([`Started a new edition, ${label} (draft), copied from ${fromLabel}`]);
+    setSync("saved");
+    await switchEd(id);
+    toast(`You're in the ${label} draft. Press Edit items to change prices.`);
+  } catch (e) { setSync("error", "The new edition couldn't be made: " + ((e && e.message) || "try again")); }
+  finally { if (btn) btn.disabled = false; }
+}
+async function makeCurrent(id, btn) {
+  const e = edInfo(id); if (!S.canWrite || !e || e.status !== "draft") return;
+  if (btn) btn.disabled = true;
+  if (!(await flushAll())) { toast("Still saving — try again in a moment."); if (btn) btn.disabled = false; return; }
+  const old = curId(), oldLabel = edLabel(old), lab = edLabel(id), now = new Date().toISOString();
+  await backupNow(`Before making ${lab} current`);
+  if (S.ed === old && S.editing) { S.editing = false; S.undo = []; S.dirty = false; }
+  await writeIndex(ix => {
+    for (const x of ix.list) {
+      if (x.id === old) { x.status = "past"; x.pastAt = now; x.label = oldLabel; }
+      if (x.id === id) { x.status = "current"; x.currentAt = now; x.label = lab; }
+    }
+    ix.current = id;
+  });
+  await addLog([`${lab} is now the current list. ${oldLabel} is a past edition (locked).`]);
+  render(); toast(`${lab} is now the current list.`);
+}
+async function deleteDraft(id, btn) {
+  const e = edInfo(id); if (!S.canWrite || !e || e.status !== "draft") return;
+  if (btn) btn.disabled = true;
+  if (!(await flushAll())) { toast("Still saving — try again in a moment."); if (btn) btn.disabled = false; return; }
+  const lab = edLabel(id);
+  await backupNow(`Before deleting the ${lab} draft`);     // a restore brings it back
+  if (S.ed === id) await switchEd(curId());
+  try {
+    const d = await fetchEdition(id);
+    await S.db.doc(P("pricing/settings", id)).delete(); await S.db.doc(P("pricing/posts", id)).delete();
+    for (const k of Object.keys(d.woods)) await S.db.doc(P("woods/" + k, id)).delete();
+    for (const k of Object.keys(d.customers)) await S.db.doc(P("customers/" + k, id)).delete();
+    await writeIndex(ix => { ix.list = ix.list.filter(x => x.id !== id); });
+    await addLog([`Deleted the ${lab} draft`]);
+    render(); toast(`The ${lab} draft was deleted.`);
+  } catch (err) { toast("The draft couldn't be fully deleted: " + ((err && err.message) || "try again")); if (btn) btn.disabled = false; }
+}
+function viewBackups() {
+  const list = S.backups || [];
+  const rows = list.slice(0, 15).map(x => {
+    const when = new Date(x.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+    const act = "restore|" + x.id, armed = S.confirm === act;
+    return `<div class="bk"><span><b>${esc(when)}</b> <span class="sub">${esc(x.note || "")}${x.dropbox ? " · in Dropbox" : ""}</span></span>
+      ${S.canWrite ? `<span class="bk-btns"><button data-act="dlbackup|${esc(x.id)}">Download</button><button data-act="${esc(act)}" class="${armed ? "confirm" : ""}">${armed ? "Restore? Every edition goes back to this" : "Restore"}</button></span>` : ""}</div>`;
+  }).join("");
+  return `<section class="card"><div class="head-row"><h2 class="grow">Backups</h2>${S.canWrite ? `${fileBtn("Restore from a file")}<button data-act="backup">Back up now</button>` : ""}</div>
+    <div class="sub">A full copy of every edition is saved each time someone presses Done editing, and also goes to Dropbox (Maple Valley Inc › 2Pricelists › Backups) when Dropbox is connected. Dropbox keeps the newest ${DBX_KEEP}, and when the program itself has changed, a copy of it goes there too (newest ${DBX_KEEP} kept). The last ${KEEP_BACKUPS} are kept here.</div>
+    <div class="bk-list">${rows || `<span class="sub">No backups yet. One is made the next time someone presses Done editing.</span>`}</div></section>`;
+}
+
+// ---------- actions ----------
+document.addEventListener("click", e => {
+  const b = e.target.closest("button[data-act]");
+  if (!b) { if (S.confirm) { S.confirm = null; renderTab(); } return; }
+  onAction(b.dataset.act, b);
+});
+function applySelect(el, doc, path, val) {
+  const last = path[path.length - 1];
+  const old = getIn(doc, path);
+  let v = val;
+  const vt = el.dataset.vt || (last === "comps" ? "json" : last === "size" ? "num" : "str");
+  if (vt === "json") v = JSON.parse(val);
+  if (vt === "num") v = parseFloat(val);
+  setIn(doc, path, v);
+  const label = last === "comps" ? `Priced as: ${compLabel(old || [])} → ${compLabel(v)}` : `${el.dataset.label || "Value"}: ${old} → ${v}`;
+  save(el.dataset.doc, label); render();
+}
+function onAction(act, el) {
+  const [a, ...p] = act.split("|");
+  const destructive = /^del/.test(a), wasArmed = S.confirm === act;
+  if (destructive && S.confirm !== act) { S.confirm = act; renderTab(); const btn = document.querySelector(`[data-act="${CSS.escape(act)}"]`); if (btn) btn.focus(); return; }
+  S.confirm = null;
+  const C = k => S.data.customers[k];
+  switch (a) {
+    case "mode": S.mode[p[0]] = p[1]; renderTab(); return;
+    case "pickEd": switchEd(el.value); return;
+    case "openEd": switchEd(p[0]); return;
+    case "newed": newEdition((($("#newed") || {}).value || "").trim(), el); return;
+    case "makecur": {
+      if (!wasArmed) { S.confirm = act; renderTab(); const btn = document.querySelector(`[data-act="${CSS.escape(act)}"]`); if (btn) btn.focus(); return; }
+      makeCurrent(p[0], el); return;
+    }
+    case "deldraft": deleteDraft(p[0], el); return;
+    case "toggleEdit": {
+      if (!S.editing && !canEdit()) return;
+      S.editing = !S.editing;
+      if (!S.editing) {                        // Done editing: save a backup of everything, start a fresh undo list
+        if (S.dirty) backupNow("After editing");
+        S.dirty = false; S.undo = [];
+      }
+      render(); return;
+    }
+    case "quickreset": Q = clone(QDEF); saveQ(); renderTab(); return;
+    case "undo": undoLast(); return;
+    case "backup": backupNow("Backed up by hand", el); return;
+    case "dlbackup": downloadBackup(p[0], el); return;
+    case "restore": {
+      if (!wasArmed) { S.confirm = act; renderTab(); const btn = document.querySelector(`[data-act="${CSS.escape(act)}"]`); if (btn) btn.focus(); return; }
+      restoreBackup(p[0], el); return;
+    }
+    case "print": {
+      if (S.editing) { S.editing = false; render(); }   // print the clean list, not the edit boxes
+      printList(el);
+      return;
+    }
+    case "addrow": {
+      const c = C(p[0]), sec = c.sections[+p[1]];
+      let row;
+      if (sec.kind === "sizes") row = { id: newId("s"), w: 12, l: 48 };
+      else if (sec.kind === "posts") row = { id: newId("p"), size: 3.5, l: 96, add: 1.5 };
+      else if (sec.kind === "fixed") row = { id: newId("f"), part: "New item", price: 0 };
+      else {
+        const tmpl = sec.defaultComps || (sec.rows.find(r => r.comps && r.comps.length === 1 && r.comps[0][2] === "row") || sec.rows.find(r => r.comps) || {}).comps || [["4/4", "panel", "row"]];
+        row = { id: newId("n"), part: "New item", sqft: 1, mach: 0, comps: clone(tmpl) };
+        if (sec.rows.some(r => r.code !== undefined)) row.code = "";
+      }
+      sec.rows.push(row);
+      save("customers/" + c.key, `${c.name} – ${sec.title}: added an item`); render();
+      const inputs = document.querySelectorAll(`[data-doc="customers/${CSS.escape(c.key)}"][data-path*='"rows",${sec.rows.length - 1},']`);
+      if (inputs.length) { const f = [...inputs].find(i => i.dataset.type === "text") || inputs[0]; f.focus(); if (f.select) f.select(); }
+      return;
+    }
+    case "delrow": {
+      const c = C(p[0]), sec = c.sections[+p[1]], r = sec.rows[+p[2]];
+      sec.rows.splice(+p[2], 1);
+      save("customers/" + c.key, `${c.name} – ${sec.title}: deleted ${r.part || (r.w ? r.w + " x " + r.l : "an item")}`); render(); return;
+    }
+    case "delsec": { const c = C(p[0]); const sec = c.sections.splice(+p[1], 1)[0]; save("customers/" + c.key, `${c.name}: deleted section ${sec.title}`); render(); return; }
+    case "addsec": {
+      const c = C(p[0]); const name = ($("#secname").value || "").trim() || "New section";
+      c.sections.push({ title: name, kind: "parts", defaultComps: [[$("#secthick").value, $("#seckind").value, "row"]], rows: [] });
+      save("customers/" + c.key, `${c.name}: added section ${name}`); render(); return;
+    }
+    case "addcol": {
+      const c = C(p[0]); const k = $("#colwood").value; const label = ($("#collabel").value || "").trim() || woodName(k);
+      if ((c.woods || []).some(w => w[0] === label)) { toast(`There is already a column called ${label}.`); return; }
+      c.woods = (c.woods || []).concat([[label, k]]);
+      save("customers/" + c.key, `${c.name}: added wood column ${label}`); render(); return;
+    }
+    case "delcol": { const c = C(p[0]); const w = c.woods.splice(+p[1], 1)[0]; save("customers/" + c.key, `${c.name}: removed wood column ${w[0]}`); render(); return; }
+    case "delcust": {
+      const c = C(p[0]); delete S.data.customers[p[0]]; S.tab = "costs"; location.hash = "costs";
+      save("customers/" + p[0], `Deleted the ${c.name} list`, true); render(); return;
+    }
+    case "addcust": {
+      const name = ($("#custname").value || "").trim(); if (!name) { toast("Type the customer name first."); return; }
+      const key = slug(name) + "-" + Math.random().toString(36).slice(2, 5);
+      S.data.customers[key] = { key, name, title: name, order: custSorted().length,
+        woods: [["Cherry", "cherry"], ["Maple", "sm"], ["Oak", "oak"], ["Brown", "brown"], ["Wormy", "wm"], ["Walnut", "wn"]].filter(w => S.data.woods[w[1]]),
+        sections: [{ title: "Parts", kind: "parts", defaultComps: [["4/4", "panel", "row"]], rows: [] }] };
+      save("customers/" + key, `Created the ${name} list`, true); S.editing = true; S.tab = key; location.hash = key; render(); return;
+    }
+    case "addwood": {
+      const name = ($("#newwood").value || "").trim(); if (!name) { toast("Type the wood name first."); return; }
+      const key = slug(name).replace(/-/g, "") + Math.random().toString(36).slice(2, 4);
+      const ov = { "4/4": 2, "5/4": 2.5, "6/4": 3, "8/4": 4 };
+      const rows = {}; for (const th of ["4/4", "5/4", "6/4", "8/4"]) rows[th] = { cost: null, waste: 0.25, overhead: ov[th], sanding: 0.5, margin: 0.12 };
+      S.data.woods[key] = { label: name, calcName: name, rows, d38: 0, order: woodsSorted().length };
+      save("woods/" + key, `Added wood ${name}`, true); render(); return;
+    }
+    case "delwood": { const w = S.data.woods[p[0]]; delete S.data.woods[p[0]]; save("woods/" + p[0], `Deleted wood ${w.label}`, true); render(); return; }
+    case "addthick": {
+      const w = S.data.woods[p[0]]; const th = $("#addthick_" + CSS.escape(p[0])).value;
+      const prev = CALC_THICKS.filter(t => w.rows[t]).pop(); const base = prev ? clone(w.rows[prev]) : { waste: 0.25, overhead: 2, sanding: 0.5, margin: 0.12 };
+      base.cost = null; w.rows[th] = base;
+      save("woods/" + p[0], `${w.label}: added ${th}`); render(); return;
+    }
+    case "addsolid": {
+      const size = parseFloat($("#newsolid").value); const n = parseInt($("#newsolidn").value, 10) || 1;
+      if (!(size > 0)) { toast("Type the post size first."); return; }
+      S.data.posts.solid.push({ size, layers: [[$("#newsolidth").value, n]] });
+      S.data.posts.solid.sort((a, b) => a.size - b.size);
+      save("pricing/posts", `Posts: added ${size}" solid post`); render(); return;
+    }
+    case "delsolid": { const q = S.data.posts.solid.splice(+p[0], 1)[0]; save("pricing/posts", `Posts: deleted ${q.size}" solid post`); render(); return; }
+    case "addlayer": { const q = S.data.posts.solid[+p[0]]; q.layers.push(["4/4", 1]); save("pricing/posts", `Posts: ${q.size}" post, added a layer`); render(); return; }
+    case "dellayer": { const q = S.data.posts.solid[+p[0]]; q.layers.splice(+p[1], 1); save("pricing/posts", `Posts: ${q.size}" post, removed a layer`); render(); return; }
+    case "addhollow": {
+      const th = $("#newhth").value, size = parseFloat($("#newhsize").value);
+      if (!(size > 0)) { toast("Type the post size first."); return; }
+      const w = parseFloat($("#newhwidth").value); const width = w > 0 ? w : suggestWidth(size, th);
+      S.data.posts.hollow.push({ group: hollowLabel(th), th, size, width });
+      S.data.posts.hollow.sort((a, b) => a.th.localeCompare(b.th) || a.size - b.size);
+      save("pricing/posts", `Posts: added ${size}" hollow post, ${th} wall, ${width}" board`); render(); return;
+    }
+    case "delhollow": { const q = S.data.posts.hollow.splice(+p[0], 1)[0]; save("pricing/posts", `Posts: deleted ${q.size}" hollow post (${q.th} wall)`); render(); return; }
+    case "addpostcol": {
+      const k = $("#pcolwood").value; const label = ($("#pcollabel").value || "").trim() || woodName(k);
+      if (S.data.posts.woods.some(w => w[0] === label)) { toast(`There is already a column called ${label}.`); return; }
+      S.data.posts.woods.push([label, k]); save("pricing/posts", `Posts: added wood column ${label}`); render(); return;
+    }
+    case "delpostcol": { const w = S.data.posts.woods.splice(+p[0], 1)[0]; save("pricing/posts", `Posts: removed wood column ${w[0]}`); render(); return; }
+    case "addpostnote": { (S.data.settings.postNotes = S.data.settings.postNotes || []).push(""); save("pricing/settings"); render(); return; }
+    case "delpostnote": { const n = S.data.settings.postNotes.splice(+p[0], 1)[0]; save("pricing/settings", `Deleted post note "${n}"`); render(); return; }
+    case "delthick": { const w = S.data.woods[p[0]]; delete w.rows[p[1]]; save("woods/" + p[0], `${w.label}: removed ${p[1]}`); render(); return; }
+  }
+}
+
+// ---------- routing ----------
+function route() {
+  const h = decodeURIComponent((location.hash || "").slice(1));
+  const t = h || "costs";
+  if (t !== S.tab) { S.tab = t; S.search = ""; S.confirm = null; }
+  render();
+  window.scrollTo({ top: 0 });
+}
+window.addEventListener("hashchange", route);
+
+// ---------- start ----------
+(async function start() {
+  const h = decodeURIComponent((location.hash || "").slice(1)); if (h) S.tab = h;
+  render();
+  const [db, user] = await Promise.all([claude.use("db"), claude.use("user")]);
+  S.db = db; S.user = user; S.started = true;
+  if (!db) { setSync("Not signed in"); render(); return; }
+  if (user) {
+    S.myId = await user.id();
+    const can = await user.can("data.write");
+    S.canWrite = can !== false;
+    const me = await user.me();
+    $("#who").textContent = (me.name || "Signed in") + (S.canWrite ? "" : " · view only");
+    if (S.canWrite) $("#backupBtn").hidden = false;
+  } else { $("#who").textContent = "Signed in"; }
+  S.liveTimer = setTimeout(() => { if (!S.live) setSync("stale"); }, 10000);
+  db.doc("pricing/backups").onSnapshot(s => { S.backups = s.exists ? (s.data().list || []) : []; if (S.tab === "costs" && !S.editing) renderTab(); }, () => {});
+  db.doc("pricing/log").onSnapshot(s => { if (s.exists) S.data.log = clone(s.data()); if (S.tab === "costs") renderLog(); }, () => {});
+  const begin = () => { if (S.edStarted) return; S.edStarted = true; S.ed = curId(); subscribeEd(); render(); };
+  db.doc("pricing/editions").onSnapshot(s => {
+    S.eds = s.exists ? clone(s.data()) : null;
+    if (!S.edStarted) return begin();                         // opening the page always shows the current edition
+    if (!edInfo(S.ed)) { switchEd(curId()); return; }         // the draft on screen was deleted
+    if (isLocked() && S.editing) { S.editing = false; S.undo = []; toast(`${edLabel(S.ed)} is now a past edition, so it's locked.`); }
+    render();
+  }, () => begin());
+})();
+// ---------- live data for the edition on screen ----------
+const liveDone = meta => { if (!meta.fromCache && !S.live) { S.live = true; clearTimeout(S.liveTimer); if (!Object.keys(S.pending).length) setSync(S.canWrite ? "live" : "readonly"); } };
+const liveErr = () => { clearTimeout(S.liveTimer); setSync("stale"); };
+const busy = path => !!S.pending[path];
+function seen(path, val) {        // someone else changed this doc: its older undo steps no longer apply
+  const s = stable(val ?? null);
+  if (S.shadow[path] !== undefined && S.shadow[path] !== s) { S.undo = S.undo.filter(u => u.path !== path); refreshUndo(); }
+  S.shadow[path] = s;
+}
+function subscribeEd() {
+  S.edSubs.forEach(u => { try { u(); } catch (e) {} }); S.edSubs = [];
+  const db = S.db, eid = S.ed, log = S.data.log;
+  S.data = { settings: null, woods: {}, posts: null, customers: {}, log };
+  S.loaded = { settings: false, woods: false, customers: false, posts: false };
+  S.edSubs.push(db.doc(P("pricing/settings", eid)).onSnapshot(s => {
+    const was0 = S.loaded.settings; S.loaded.settings = true;
+    const was = was0 ? JSON.stringify(S.data.settings) : "__first";
+    if (!busy("pricing/settings")) { S.data.settings = s.exists ? stripMeta(s.data()) : null; seen("pricing/settings", S.data.settings); }
+    liveDone(s.metadata);
+    if (JSON.stringify(S.data.settings) !== was) render();
+  }, liveErr));
+  S.edSubs.push(db.doc(P("pricing/posts", eid)).onSnapshot(s => {
+    const was0 = S.loaded.posts; S.loaded.posts = true;
+    const was = was0 ? JSON.stringify(S.data.posts) : "__first";
+    if (!busy("pricing/posts")) { S.data.posts = s.exists ? stripMeta(s.data()) : { woods: [], solid: [], hollow: [] }; seen("pricing/posts", s.exists ? S.data.posts : null); }
+    liveDone(s.metadata);
+    if (JSON.stringify(S.data.posts) !== was) render();
+  }, liveErr));
+  for (const [col, store] of [["woods", "woods"], ["customers", "customers"]]) {
+    S.edSubs.push(db.collection(P(col, eid)).onSnapshot(qs => {
+      S.loaded[col] = true; let changed = false;
+      for (const ch of qs.docChanges()) {
+        const path = col + "/" + ch.doc.id; if (busy(path)) continue;
+        if (ch.type === "removed") delete S.data[store][ch.doc.id]; else S.data[store][ch.doc.id] = stripMeta(ch.doc.data());
+        seen(path, S.data[store][ch.doc.id]);
+        changed = true;
+      }
+      liveDone(qs.metadata); if (changed || qs.empty) render();
+    }, liveErr));
+  }
+}
+
+</script>
+
+
+</body></html>
+<script src="app-extras.js"></script>

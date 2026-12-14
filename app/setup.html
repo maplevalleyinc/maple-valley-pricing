@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'">
+<title>Set up Maple Valley Pricing</title>
+<link rel="stylesheet" href="fonts.css">
+<style>
+  :root { --bg: #f3f5f1; --surface: #fff; --ink: #1b221d; --muted: #5a665d; --line: #d7ddd3; --accent: #2c6a43; --accent-soft: #dcebe0; --danger: #b03a26; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 "Archivo", "Segoe UI", sans-serif; }
+  main { max-width: 560px; margin: 0 auto; padding: 24px 20px 32px; display: grid; gap: 16px; }
+  h1 { font: 700 24px "Archivo Narrow", "Segoe UI", sans-serif; margin: 0; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px; display: grid; gap: 8px; }
+  label { font-weight: 600; }
+  input[type=text] { font: inherit; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; width: 100%; }
+  .path { font-size: 13px; word-break: break-all; background: #f7f8f6; border-radius: 6px; padding: 6px 8px; }
+  .sub { color: var(--muted); font-size: 13px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  button { font: inherit; font-weight: 600; padding: 7px 14px; border-radius: 6px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; padding: 9px 18px; }
+  .ok { color: var(--accent); font-weight: 600; }
+  .bad { color: var(--danger); font-weight: 600; }
+  .note { background: var(--accent-soft); border-radius: 6px; padding: 8px 10px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Set up Maple Valley Pricing</h1>
+  <div class="note" id="note" hidden></div>
+  <section class="card">
+    <label for="name">Your name</label>
+    <input type="text" id="name" placeholder="e.g. Sam" autocomplete="off">
+    <span class="sub">Shown in the list of changes, so you can see who changed what.</span>
+  </section>
+  <section class="card">
+    <label>The 2Pricelists folder in Dropbox</label>
+    <div class="path" id="folder">Looking for it…</div>
+    <div class="row"><button id="pick">Choose a different folder…</button><span id="folderMsg" class="sub"></span></div>
+  </section>
+  <section class="card" id="bookCard">
+    <label>Price book</label>
+    <div id="bookMsg" class="sub"></div>
+    <div class="row" id="backupRow" hidden><button id="pickBackup">Choose a different backup file…</button></div>
+  </section>
+  <div class="row"><button class="primary" id="go">Open the price list</button><span id="err" class="bad"></span></div>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const when = iso => iso ? new Date(iso).toLocaleString("en-CA", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) : "";
+let chk = null, backup = null, dataDirName = "";
+function show() {
+  $("#folder").textContent = chk && chk.ok ? chk.folder : "Not found. Choose the folder: Maple Valley Inc › 2Pricelists.";
+  $("#folderMsg").innerHTML = chk && chk.ok && !chk.looksRight ? `<span class="bad">That folder isn't named 2Pricelists. Is it the right one?</span>` : "";
+  const bm = $("#bookMsg");
+  $("#backupRow").hidden = true;
+  if (!chk || !chk.ok) { bm.textContent = "Pick the folder first."; return; }
+  if (chk.hasBook) {
+    bm.innerHTML = `<span class="ok">Found the price book.</span> Last saved by ${esc(chk.book.savedBy || "someone")}, ${esc(when(chk.book.savedAt))}. This computer will use the same one.`;
+    return;
+  }
+  $("#backupRow").hidden = false;
+  if (!backup) backup = chk.backup;
+  bm.innerHTML = backup
+    ? `No price book in this folder yet. It will start from this backup:<br><b>${esc(backup.name)}</b> (${esc(when(backup.at))})<br>The app will make a folder called “${esc(dataDirName)}” next to your price lists for it.`
+    : `No price book in this folder yet, and no backup was found in 2Pricelists › Backups. Choose a backup file to start from.`;
+}
+(async () => {
+  const info = await mvp.setupInfo();
+  dataDirName = info.dataDirName;
+  $("#name").value = info.name || "";
+  if (info.note) { $("#note").textContent = info.note; $("#note").hidden = false; }
+  chk = info.check; show();
+  if (!$("#name").value) $("#name").focus();
+})();
+$("#pick").onclick = async () => { const r = await mvp.setupPickFolder(); if (r) { chk = r; backup = null; show(); } };
+$("#pickBackup").onclick = async () => {
+  const r = await mvp.setupPickBackup(); if (!r) return;
+  if (r.error) { $("#err").textContent = r.error; return; }
+  $("#err").textContent = ""; backup = r; show();
+};
+$("#go").onclick = async () => {
+  $("#err").textContent = "";
+  const btn = $("#go"); btn.disabled = true;
+  const r = await mvp.setupFinish({ name: $("#name").value, folder: chk && chk.folder, backupPath: backup && backup.path });
+  if (r && r.error) { $("#err").textContent = r.error; btn.disabled = false; }
+};
+</script>
+</body>
+</html>

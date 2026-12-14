@@ -1,0 +1,203 @@
+const { app, BrowserWindow, ipcMain, dialog, shell, Menu } = require("electron");
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const { Store, bookFromBackup, validBook, DATA_DIR_NAME, FILE } = require("./store");
+const { createUpdater } = require("./updater");
+
+app.setAppUserModelId("ca.maplevalleyinc.pricing");
+if (!app.requestSingleInstanceLock()) { app.quit(); }
+
+const CONFIG = () => path.join(app.getPath("userData"), "config.json");
+const LAST_GOOD = () => path.join(app.getPath("userData"), "last-good-pricebook.json");
+let cfg = null, store = null, mainWin = null, setupWin = null, setupNote = "";
+const updater = createUpdater({ repo: "maplevalleyinc/maple-valley-pricing", onStatus: s => { if (mainWin && !mainWin.isDestroyed()) mainWin.webContents.send("update:status", s); } });
+
+const isDir = p => { try { return fs.statSync(p).isDirectory(); } catch (e) { return false; } };
+const inside = (p, root) => { const r = path.relative(path.resolve(root), path.resolve(p)); return r === "" || (!r.startsWith("..") && !path.isAbsolute(r)); };
+const slugId = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "me";
+function readCfg() { try { return JSON.parse(fs.readFileSync(CONFIG(), "utf8")); } catch (e) { return null; } }
+function writeCfg(c) { fs.mkdirSync(path.dirname(CONFIG()), { recursive: true }); fs.writeFileSync(CONFIG(), JSON.stringify(c, null, 1)); }
+
+// ---------- finding the 2Pricelists folder in Dropbox on this computer ----------
+function dropboxRoots() {
+  const roots = new Set();
+  for (const base of [process.env.LOCALAPPDATA, process.env.APPDATA].filter(Boolean)) {
+    try {
+      const info = JSON.parse(fs.readFileSync(path.join(base, "Dropbox", "info.json"), "utf8"));
+      for (const v of Object.values(info)) if (v && v.path) roots.add(v.path);
+    } catch (e) {}
+  }
+  const home = os.homedir();
+  try { for (const n of fs.readdirSync(home)) if (/dropbox/i.test(n)) roots.add(path.join(home, n)); } catch (e) {}
+  for (const d of ["C:\\Dropbox", "D:\\Dropbox", "E:\\Dropbox"]) roots.add(d);
+  return [...roots].filter(isDir);
+}
+function findPricelists() {
+  for (const r of dropboxRoots()) {
+    const cands = [path.join(r, "Maple Valley Inc", "2Pricelists")];
+    try { for (const n of fs.readdirSync(r)) cands.push(path.join(r, n, "Maple Valley Inc", "2Pricelists")); } catch (e) {}
+    for (const c of cands) if (isDir(c)) return c;
+  }
+  return null;
+}
+function newestBackup(folder) {
+  const dir = path.join(folder, "Backups");
+  let names = [];
+  try { names = fs.readdirSync(dir).filter(n => /^Pricing backup .+\.json$/i.test(n)).sort().reverse(); } catch (e) {}
+  for (const n of names) {
+    try { const b = JSON.parse(fs.readFileSync(path.join(dir, n), "utf8")); bookFromBackup(b, "check"); return { path: path.join(dir, n), name: n, at: b.at }; } catch (e) {}
+  }
+  return null;
+}
+function checkFolder(folder) {
+  if (!folder || !isDir(folder)) return { ok: false };
+  const file = path.join(folder, DATA_DIR_NAME, FILE);
+  let book = null;
+  try { const b = JSON.parse(fs.readFileSync(file, "utf8")); if (validBook(b)) book = { savedBy: b.savedBy, savedAt: b.savedAt }; } catch (e) {}
+  return { ok: true, folder, hasBook: !!book, book, backup: book ? null : newestBackup(folder), looksRight: /2pricelists$/i.test(folder) };
+}
+
+// ---------- windows ----------
+function openSetup(note) {
+  setupNote = note || "";
+  if (setupWin) { setupWin.focus(); return; }
+  setupWin = new BrowserWindow({ width: 640, height: 640, resizable: true, title: "Set up Maple Valley Pricing", icon: path.join(__dirname, "build", "icon.png"),
+    autoHideMenuBar: true, webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: true } });
+  setupWin.loadFile(path.join(__dirname, "app", "setup.html"));
+  const w = setupWin;
+  w.on("closed", () => { if (setupWin === w) setupWin = null; if (!mainWin && !setupWin) app.quit(); });
+}
+function startMain() {
+  cfg = readCfg();
+  if (!cfg || !cfg.folder || !isDir(cfg.folder)) return openSetup(cfg ? "The 2Pricelists folder wasn't found where it used to be. Pick it again." : "");
+  const send = (ch, msg) => { if (mainWin && !mainWin.isDestroyed()) mainWin.webContents.send(ch, msg); };
+  store = new Store({ dataDir: path.join(cfg.folder, DATA_DIR_NAME), me: { id: cfg.id, name: cfg.name }, lastGoodPath: LAST_GOOD(),
+    onExternal: m => send("store:external", m), onStatus: m => send("store:status", m) });
+  let warn = null;
+  try { warn = store.open(); }
+  catch (e) { store = null; return openSetup("There's no price book in that folder yet. Choose where to start it from."); }
+  mainWin = new BrowserWindow({ width: 1360, height: 900, show: false, title: "Maple Valley Pricing", icon: path.join(__dirname, "build", "icon.png"),
+    webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: true } });
+  mainWin.maximize(); mainWin.show();
+  mainWin.loadFile(path.join(__dirname, "app", "index.html"));
+  mainWin.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: "deny" }; });
+  mainWin.webContents.on("will-navigate", (e, url) => { if (!url.startsWith("file:")) { e.preventDefault(); if (/^https?:/.test(url)) shell.openExternal(url); } });
+  if (warn) mainWin.webContents.once("did-finish-load", () => setTimeout(() => send("store:status", { kind: "warn", message: warn }), 1500));
+  mainWin.on("closed", () => { mainWin = null; });
+  buildMenu();
+}
+function buildMenu() {
+  const tpl = [
+    { label: "Price book", submenu: [
+      { label: "Open the price book folder", click: () => cfg && shell.openPath(path.join(cfg.folder, DATA_DIR_NAME)) },
+      { label: "Open the Backups folder", click: () => cfg && shell.openPath(path.join(cfg.folder, "Backups")) },
+      { type: "separator" },
+      { label: "Change name or folder…", click: () => { if (store) store.flush(); openSetup("Change who you are or which 2Pricelists folder the app uses."); } },
+      { type: "separator" },
+      { label: "Reload", accelerator: "F5", click: () => { if (store) store.flush(); mainWin && mainWin.reload(); } },
+      { role: "quit", label: "Close" },
+    ] },
+    { label: "View", submenu: [{ role: "zoomIn", label: "Bigger" }, { role: "zoomOut", label: "Smaller" }, { role: "resetZoom", label: "Normal size" }, { type: "separator" }, { role: "togglefullscreen" }, { role: "toggleDevTools", visible: false }] },
+    { label: "Help", submenu: [{ label: "Check for updates…", click: () => updater.check(true) }, { label: "About Maple Valley Pricing", click: () => dialog.showMessageBox(mainWin, { type: "info", title: "Maple Valley Pricing",
+      message: `Maple Valley Pricing ${app.getVersion()}`, detail: `Signed in as ${cfg ? cfg.name : "—"}.\nPrice book: ${cfg ? path.join(cfg.folder, DATA_DIR_NAME, FILE) : "—"}` }) }] },
+  ];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(tpl));
+}
+
+// ---------- price book ----------
+ipcMain.handle("update:install", () => updater.install());
+ipcMain.handle("store:load", () => ({ docs: store ? store.all() : {}, me: cfg ? { id: cfg.id, name: cfg.name } : { id: "me", name: "Me" } }));
+ipcMain.handle("store:set", (_e, p, data) => { if (store) store.set(String(p), data); return true; });
+ipcMain.handle("backup:get", (_e, p) => store ? store.getBackup(String(p)) : null);
+ipcMain.handle("backup:set", (_e, p, data) => { if (store) store.setBackup(String(p), data); return true; });
+
+// Save a PDF or backup file: ask where, then open PDFs so they can be printed
+ipcMain.handle("file:save", async (_e, name, bytes) => {
+  const ext = path.extname(name).slice(1).toLowerCase();
+  const r = await dialog.showSaveDialog(mainWin, { defaultPath: path.join(app.getPath("documents"), name),
+    filters: ext ? [{ name: ext.toUpperCase() + " file", extensions: [ext] }] : [] });
+  if (r.canceled || !r.filePath) return { ok: false, canceled: true };
+  fs.writeFileSync(r.filePath, Buffer.from(bytes));
+  if (ext === "pdf") shell.openPath(r.filePath);
+  return { ok: true, path: r.filePath };
+});
+
+// The price list's Dropbox backup copies: "/Maple Valley Inc/2Pricelists/..." is the 2Pricelists folder on this computer
+function localDbx(p) {
+  if (typeof p !== "string" || !cfg) throw new Error("No folder");
+  if (path.isAbsolute(p) && /^[a-z]:[\\/]/i.test(p)) { if (!inside(p, cfg.folder)) throw new Error("Outside 2Pricelists"); return p; }
+  const pre = "/maple valley inc/2pricelists";
+  if (!p.toLowerCase().startsWith(pre)) throw new Error("Outside 2Pricelists");
+  const full = path.resolve(cfg.folder, ...p.slice(pre.length).split("/").filter(Boolean));
+  if (!inside(full, cfg.folder)) throw new Error("Outside 2Pricelists");
+  return full;
+}
+ipcMain.handle("dropbox:tool", (_e, tool, args) => {
+  args = args || {};
+  if (tool === "create_folder") { fs.mkdirSync(localDbx(args.path), { recursive: true }); return { ok: true }; }
+  if (tool === "create_file") { const f = localDbx(args.path); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, String(args.content ?? "")); return { ok: true }; }
+  if (tool === "list_folder") {
+    if (args.cursor) return { entries: [], has_more: false, cursor: "" };
+    const dir = localDbx(args.path);
+    const entries = fs.readdirSync(dir, { withFileTypes: true }).map(d => ({ name: d.name, object_type: d.isDirectory() ? "folder" : "file", path: path.join(dir, d.name), file_id: path.join(dir, d.name) }));
+    return { entries, has_more: false, cursor: "" };
+  }
+  if (tool === "delete") { for (const e of args.entries || []) { const f = localDbx(e.source_path); if (fs.statSync(f).isFile()) fs.unlinkSync(f); } return { ok: true }; }
+  throw new Error("Not available");
+});
+
+// ---------- first-run setup ----------
+ipcMain.handle("setup:info", () => {
+  const c = readCfg();
+  const folder = (c && isDir(c.folder) && c.folder) || findPricelists();
+  let name = c ? c.name : "";
+  if (!name) { const u = os.userInfo().username || ""; name = /^(admin|user|owner|pc)/i.test(u) ? "" : u.charAt(0).toUpperCase() + u.slice(1); }
+  return { name, note: setupNote, check: checkFolder(folder), dataDirName: DATA_DIR_NAME };
+});
+ipcMain.handle("setup:pickFolder", async () => {
+  const r = await dialog.showOpenDialog(setupWin, { title: "Pick the 2Pricelists folder in Dropbox", properties: ["openDirectory"] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  return checkFolder(r.filePaths[0]);
+});
+ipcMain.handle("setup:pickBackup", async () => {
+  const r = await dialog.showOpenDialog(setupWin, { title: "Pick a price book backup", properties: ["openFile"], filters: [{ name: "Price book backup", extensions: ["json"] }] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  try { const b = JSON.parse(fs.readFileSync(r.filePaths[0], "utf8")); bookFromBackup(b, "check"); return { path: r.filePaths[0], name: path.basename(r.filePaths[0]), at: b.at }; }
+  catch (e) { return { error: e.message || "That file isn't a price book backup." }; }
+});
+ipcMain.handle("setup:check", (_e, folder) => checkFolder(folder));
+const prevCfgId = name => { const c = readCfg(); return (c && c.name === name && c.id) || slugId(name); };
+ipcMain.handle("setup:finish", (_e, choice) => {
+  const name = String(choice.name || "").trim();
+  if (!name) return { error: "Type your name first." };
+  const chk = checkFolder(choice.folder);
+  if (!chk.ok) return { error: "That folder can't be found." };
+  const dataDir = path.join(chk.folder, DATA_DIR_NAME);
+  if (!chk.hasBook) {
+    if (!choice.backupPath) return { error: "Pick a backup to start the price book from." };
+    let book;
+    try { book = bookFromBackup(JSON.parse(fs.readFileSync(choice.backupPath, "utf8")), name, (prevCfgId(name)) ); }
+    catch (e) { return { error: e.message || "That backup couldn't be read." }; }
+    fs.mkdirSync(dataDir, { recursive: true });
+    fs.writeFileSync(path.join(dataDir, FILE), JSON.stringify(book));
+    fs.writeFileSync(path.join(dataDir, "READ ME - do not edit.txt"),
+      "This folder holds the Maple Valley Pricing price book that the Windows app uses on each computer.\r\n\r\n" +
+      "Please don't open, move or change these files. Make price changes in the Maple Valley Pricing app.\r\n" +
+      "If the price file is ever changed or damaged outside the app, the app puts back its last good copy and keeps the changed file in \"Broken copies\".\r\n" +
+      "Earlier versions of the whole price book are under Backups in the app (Costs tab), and Dropbox also keeps file history.\r\n");
+  }
+  const prev = readCfg();
+  writeCfg({ name, id: (prev && prev.name === name && prev.id) || slugId(name), folder: chk.folder });
+  if (store) { store.close(); store = null; }
+  if (mainWin) { mainWin.destroy(); mainWin = null; }
+  const w = setupWin; setupWin = null;
+  startMain();
+  if (w) w.destroy();
+  return { ok: true };
+});
+
+app.on("second-instance", () => { const w = mainWin || setupWin; if (w) { if (w.isMinimized()) w.restore(); w.focus(); } });
+app.whenReady().then(() => { startMain(); updater.start(); });
+app.on("before-quit", () => { if (store) store.close(); });
+app.on("window-all-closed", () => app.quit());

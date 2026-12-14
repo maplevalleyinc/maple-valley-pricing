@@ -1,0 +1,46 @@
+{
+ "name": "maple-valley-pricing",
+ "productName": "Maple Valley Pricing",
+ "version": "1.1.0",
+ "description": "Maple Valley Inc price lists, saved in Dropbox",
+ "author": "Maple Valley Inc",
+ "main": "main.js",
+ "private": true,
+ "devDependencies": {
+  "@fontsource/archivo": "^5.3.1",
+  "@fontsource/archivo-narrow": "^5.3.1",
+  "electron": "^45.7.0",
+  "electron-builder": "^26.18.0",
+  "resedit": "^2.0.3"
+ },
+ "build": {
+  "appId": "ca.maplevalleyinc.pricing",
+  "productName": "Maple Valley Pricing",
+  "copyright": "Maple Valley Inc",
+  "files": [
+   "main.js",
+   "preload.js",
+   "store.js",
+   "app/**/*",
+   "build/icon.png",
+   "package.json",
+   "updater.js"
+  ],
+  "directories": {
+   "output": "dist",
+   "buildResources": "build"
+  },
+  "win": {
+   "target": [
+    {
+     "target": "dir",
+     "arch": [
+      "x64"
+     ]
+    }
+   ],
+   "icon": "build/icon.ico",
+   "signAndEditExecutable": false
+  }
+ }
+}
