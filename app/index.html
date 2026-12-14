@@ -64,6 +64,7 @@ th { font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color:
 th small { display: block; text-transform: none; letter-spacing: 0; font-weight: 500; }
 td.name, th.name { text-align: left; white-space: normal; min-width: 150px; }
 th { vertical-align: bottom; }
+th:not(.name):not(:first-child) { text-align: center; }
 th .w1, th .w2 { display: block; white-space: nowrap; }
 table.fixedcols { table-layout: fixed; }
 table.fixedcols col.w { width: 100px; }
@@ -974,7 +975,8 @@ function buildPdf(blocks, fs) {
         const sub = top && k > 0 && !c.multi;
         const off = top && stacked ? nl - c.lines.length : 0;   // next to two-line wood names, one-line headings sit on the bottom line
         const yy = y - LH * (k + off + 1) + 1, sz = sub ? FS * 0.85 : FS, ff = sub ? "F1" : f;
-        const x = c.align === "left" ? xs[i] + PAD : c.align === "center" ? (xs[i] + xs[i + 1] - pdfWidth(l, ff, sz)) / 2 : xs[i + 1] - PAD - pdfWidth(l, ff, sz);
+        const al = top && i > 0 && c.align !== "left" ? "center" : c.align;     // headings over the price columns are centred
+        const x = al === "left" ? xs[i] + PAD : al === "center" ? (xs[i] + xs[i + 1] - pdfWidth(l, ff, sz)) / 2 : xs[i + 1] - PAD - pdfWidth(l, ff, sz);
         text(l, x, yy, ff, sz, sub, top && fill === "none" && !sub ? PDFC.headText : undefined);
       }));
       y -= h; line(M, y + 1, M + AW, y + 1, top ? (fill === "none" ? PDFC.brand : 0.25) : 0.72, top ? 0.8 : 0.4);
@@ -1133,7 +1135,7 @@ function viewCustomer(c) {
     // same fixed widths in every section, so the price columns line up down the page
     const extra = !ed && sec.kind === "parts" ? 2 : 0;
     const cols = ed ? "" : `<colgroup><col>${extra ? '<col class="x"><col class="x">' : ""}${woods.map(() => '<col class="w">').join("")}</colgroup>`;
-    h += `<div class="scroll"><table class="sticky1${ed ? "" : " fixedcols"}" style="${ed ? "" : `min-width:${240 + extra * 80 + woods.length * 100}px`}">${cols}<thead><tr><th class="name">${sec.kind === "sizes" || sec.kind === "posts" ? "Size" : "Part"}</th>`;
+    h += `<div class="scroll"><table class="sticky1${ed ? "" : " fixedcols"}" style="">${cols}<thead><tr><th class="name">${sec.kind === "sizes" || sec.kind === "posts" ? "Size" : "Part"}</th>`;
     if (ed) h += sec.kind === "parts" ? `<th>Sq ft</th><th>Machining $</th><th>Priced as</th>` : sec.kind === "fixed" ? `<th>Price $</th>` : sec.kind === "sizes" ? `<th>Width</th><th>Length</th>` : `<th>Size</th><th>Length</th><th>Add $</th>`;
     else if (sec.kind === "parts") h += `<th>Sq ft</th><th>Mach</th>`;
     h += woods.map(w => `<th>${stackName(w[0])}</th>`).join("") + (ed ? `<th></th>` : "") + `</tr></thead><tbody>`;
@@ -1618,22 +1620,40 @@ function alignTables() {
     }
     for (const list of Object.values(groups)) {
       for (const t of list) { const old = t.querySelector(":scope > colgroup.al"); if (old) old.remove(); t.style.tableLayout = ""; t.style.minWidth = ""; }
-      if (S.editing || (list.length < 2 && !list[0].querySelector("th .w2"))) continue;
+      if (S.editing || (list.length < 2 && list[0].querySelector("thead tr").children.length < 4)) continue;
       list.forEach(t => (t.style.width = "auto"));
       const n = list[0].querySelector("thead tr").children.length, max = Array(n).fill(0);
       for (const t of list) [...t.querySelector("thead tr").children].forEach((c, i) => { max[i] = Math.max(max[i], c.getBoundingClientRect().width); });
-      const even = Math.max(...max.slice(1));          // every column after the first gets the same width
-      for (let i = 1; i < n; i++) max[i] = even;
+      // every column after the first gets the same width: as wide as fits on screen (up to 110px),
+      // never narrower than its widest heading or price, so the page doesn't scroll sideways
+      const avail = Math.min(...list.map(t => (t.parentElement || t).clientWidth)) - 4;
+      const need = Math.ceil(Math.max(...max.slice(1))) + 6;
+      const first = Math.min(Math.max(140, Math.ceil(max[0])), Math.round(avail * 0.3));
+      const even = Math.max(need, Math.min(110, Math.floor((avail - first) / (n - 1))));
       for (const t of list) {
         t.style.width = ""; t.style.tableLayout = "fixed";
-        t.style.minWidth = Math.ceil(max.reduce((a, w, i) => a + (i ? Math.max(90, w + 16) : w), 0) + 40) + "px";
+        t.style.minWidth = (Math.min(first, 140) + even * (n - 1)) + "px";
         const cg = document.createElement("colgroup"); cg.className = "al";
-        max.forEach((w, i) => { const c = document.createElement("col"); if (i > 0) c.style.width = Math.max(90, Math.ceil(w + 16)) + "px"; cg.append(c); });
+        for (let i = 0; i < n; i++) { const c = document.createElement("col"); if (i > 0) c.style.width = even + "px"; cg.append(c); }
         t.prepend(cg);
+      }
+    }
+    const fixed = [...document.querySelectorAll("#main table.fixedcols")];
+    if (fixed.length) {
+      const avail = Math.min(...fixed.map(t => (t.parentElement || t).clientWidth)) - 4;
+      const extra = Math.max(...fixed.map(t => t.querySelectorAll("col.x").length));
+      const woods = Math.max(1, ...fixed.map(t => t.querySelectorAll("col.w").length));
+      const ew = 74;                                            // Sq ft and Mach columns
+      const ww = Math.max(66, Math.min(100, Math.floor((avail - 190 - extra * ew) / woods)));
+      for (const t of fixed) {
+        t.querySelectorAll("col.x").forEach(c => (c.style.width = ew + "px"));
+        t.querySelectorAll("col.w").forEach(c => (c.style.width = ww + "px"));
+        t.style.minWidth = (150 + t.querySelectorAll("col.x").length * ew + t.querySelectorAll("col.w").length * ww) + "px";
       }
     }
   } finally { aligning = false; }
 }
+window.addEventListener("resize", () => { clearTimeout(window.__al); window.__al = setTimeout(alignTables, 150); });
 let alignQueued = false;
 new MutationObserver(() => { if (aligning || alignQueued) return; alignQueued = true; requestAnimationFrame(() => { alignQueued = false; alignTables(); }); })
   .observe(document.getElementById("main"), { childList: true, subtree: true });
