@@ -834,6 +834,8 @@ function pdfBlocks(cust) {
   walk($("#main"));
   return blocks;
 }
+// colours on the printed lists (PDF "r g b", 0–1)
+const PDFC = { brand: "0.17 0.42 0.26", head: "0.86 0.92 0.88", headText: "0.11 0.30 0.18", stripe: "0.955 0.968 0.957", date: "0.35 0.40 0.37" };
 const BIZ = { name: "Maple Valley Inc", phone: "519-923-6980", email: "sales@maplevalleyinc.ca" };
 // Posts print like the shop's own post sheet: one table, sizes as fractions, hollow posts as bands
 function postsBlocks() {
@@ -895,21 +897,21 @@ function buildPdf(blocks, fs) {
   }
   let ops, y, dl;
   const dls = [];   // the same drawing, kept as plain shapes for the on-screen preview
-  const text = (s, x, yy, f, size, gray) => { ops.push(`${gray ? "0.33 g" : "0 g"} BT /${f} ${size.toFixed(2)} Tf ${x.toFixed(2)} ${yy.toFixed(2)} Td ${pdfStr(s)} Tj ET`); dl.push({ t: "text", s, x, y: yy, f, size, gray }); };
-  const line = (x1, y1, x2, y2, gray, w) => { ops.push(`${gray} G ${w} w ${x1.toFixed(2)} ${y1.toFixed(2)} m ${x2.toFixed(2)} ${y2.toFixed(2)} l S`); dl.push({ t: "line", x1, y1, x2, y2, gray, w }); };
+  const text = (s, x, yy, f, size, gray, color) => { ops.push(`${color ? color + " rg" : gray ? "0.33 g" : "0 g"} BT /${f} ${size.toFixed(2)} Tf ${x.toFixed(2)} ${yy.toFixed(2)} Td ${pdfStr(s)} Tj ET`); dl.push({ t: "text", s, x, y: yy, f, size, gray, color }); };
+  const line = (x1, y1, x2, y2, gray, w) => { ops.push(`${String(gray).includes(" ") ? gray + " RG" : gray + " G"} ${w} w ${x1.toFixed(2)} ${y1.toFixed(2)} m ${x2.toFixed(2)} ${y2.toFixed(2)} l S`); dl.push({ t: "line", x1, y1, x2, y2, gray, w }); };
   const rect = (fill, x, yy, w, h) => { ops.push(`${fill} rg ${x.toFixed(2)} ${yy.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f`); dl.push({ t: "rect", fill, x, y: yy, w, h }); };
-  const centre = (s, yy, f, size) => text(s, (PW - pdfWidth(s, f, size)) / 2, yy, f, size);
+  const centre = (s, yy, f, size, color) => text(s, (PW - pdfWidth(s, f, size)) / 2, yy, f, size, false, color);
   const newPage = () => {
     ops = []; pages.push(ops); dl = []; dls.push(dl); y = PH - M;
     // business letterhead: full on the first page, one line on the rest
     if (pages.length === 1) {
-      y -= 18; centre(BIZ.name, y, "F2", 18);
+      y -= 18; centre(BIZ.name, y, "F2", 18, PDFC.brand);
       y -= 15; centre(BIZ.phone, y, "F1", 11);
       y -= 14; centre(BIZ.email, y, "F1", 11);
-      y -= 8; line(M, y, PW - M, y, 0, 1.2); y -= 4;
+      y -= 8; line(M, y, PW - M, y, PDFC.brand, 1.6); y -= 4;
     } else {
-      y -= 9; centre(`${BIZ.name}  ·  ${BIZ.phone}  ·  ${BIZ.email}`, y, "F1", 8);
-      y -= 5; line(M, y, PW - M, y, 0, 0.6); y -= 2;
+      y -= 9; centre(`${BIZ.name}  ·  ${BIZ.phone}  ·  ${BIZ.email}`, y, "F1", 8, PDFC.brand);
+      y -= 5; line(M, y, PW - M, y, PDFC.brand, 0.8); y -= 2;
     }
   };
   const room = h => { if (y - h < M) newPage(); };
@@ -922,15 +924,15 @@ function buildPdf(blocks, fs) {
       room(26); y -= 17;
       const tw = pdfWidth(b.text, "F2", 16), dw = b.date ? pdfWidth(b.date, "F2", 10) : 0;
       const tx = (PW + tw) / 2 > PW - M - dw - 8 ? M : (PW - tw) / 2;   // a long title moves left to clear the date
-      text(b.text, tx, y, "F2", 16);
-      if (b.date) text(b.date, PW - M - dw, y, "F2", 10);
+      text(b.text, tx, y, "F2", 16, false, PDFC.brand);
+      if (b.date) text(b.date, PW - M - dw, y, "F2", 10, false, PDFC.date);
       y -= 6; return;
     }
-    if (b.t === "h2") { room(12 + 4 * LH); y -= 10; text(b.text, M, y, "F2", 11); y -= 4; return; }
+    if (b.t === "h2") { room(12 + 4 * LH); y -= 10; text(b.text, M, y, "F2", 11, false, PDFC.brand); y -= 4; return; }
     if (b.t === "p") {
       const size = b.small ? FS : FS + 0.5, f = b.bold ? "F2" : "F1";
       for (const l of b.lines) for (const w of wrap(l, f, size, AW)) { room(size * 1.35); y -= size * 1.35;
-        text(w, b.center ? (PW - pdfWidth(w, f, size)) / 2 : M, y, f, size, b.small && !b.bold); }
+        text(w, b.center ? (PW - pdfWidth(w, f, size)) / 2 : M, y, f, size, b.small && !b.bold, b.bold ? PDFC.brand : undefined); }
       y -= 3; return;
     }
     // every table with the same columns shares one set of widths, so the columns line up down the page
@@ -938,31 +940,34 @@ function buildPdf(blocks, fs) {
     if (total < AW) { const extra = (AW - total) / ws.length; for (let i = 0; i < ws.length; i++) ws[i] += extra; }
     const xs = ws.reduce((a, w, i) => (a.push(a[i] + w), a), [M]);
     const fill = b.color || "1 1 0";   // yellow like the shop's own price sheets (posts use their blue)
+    let stripe = 0;
     const drawRow = (r, f, top) => {
       if (r.band) {                      // a section band across the whole table
         const h = LH + 4;
         rect(fill, M, y - h + 1, AW, h - 0.4);
         text(r.band, (PW - pdfWidth(r.band, "F2", FS + 1)) / 2, y - LH - 0.5, "F2", FS + 1);
-        y -= h; line(M, y + 1, M + AW, y + 1, 0.25, 0.8); return;
+        y -= h; line(M, y + 1, M + AW, y + 1, 0.25, 0.8); stripe = 0; return;
       }
       const h = Math.max(...r.map(c => c.lines.length)) * LH + 3;
       // the heading row, and the name column
+      if (!top && stripe++ % 2 === 1) rect(PDFC.stripe, M, y - h + 1, AW, h - 0.4);
       const fillW = top ? AW : (!b.plainFirst && r[0] && r[0].align === "left" ? ws[0] : 0);
       if (fillW && fill !== "none") rect(fill, M, y - h + 1, fillW, h - 0.4);
+      else if (top) rect(PDFC.head, M, y - h + 1, AW, h - 0.4);
       r.forEach((c, i) => c.lines.forEach((l, k) => {
         const sub = top && k > 0 && !c.multi;
         const yy = y - LH * (k + 1) + 1, sz = sub ? FS * 0.85 : FS, ff = sub ? "F1" : f;
         const x = c.align === "left" ? xs[i] + PAD : c.align === "center" ? (xs[i] + xs[i + 1] - pdfWidth(l, ff, sz)) / 2 : xs[i + 1] - PAD - pdfWidth(l, ff, sz);
-        text(l, x, yy, ff, sz, sub);
+        text(l, x, yy, ff, sz, sub, top && fill === "none" && !sub ? PDFC.headText : undefined);
       }));
-      y -= h; line(M, y + 1, M + AW, y + 1, top ? 0.25 : 0.72, top ? 0.8 : 0.4);
+      y -= h; line(M, y + 1, M + AW, y + 1, top ? (fill === "none" ? PDFC.brand : 0.25) : 0.72, top ? 0.8 : 0.4);
     };
     const rowH = r => r.band ? LH + 4 : Math.max(...r.map(c => c.lines.length)) * LH + 3;
     const headH = b.head.reduce((a, r) => a + rowH(r), 0);
     room(headH + rowH(b.body[0] || [{ lines: [""] }])); y -= 2;
-    b.head.forEach(r => drawRow(r, "F2", true));
+    b.head.forEach(r => drawRow(r, "F2", true)); stripe = 0;
     for (const r of b.body) {
-      if (y - rowH(r) < M) { newPage(); b.head.forEach(h => drawRow(h, "F2", true)); }
+      if (y - rowH(r) < M) { newPage(); b.head.forEach(h => drawRow(h, "F2", true)); stripe = 0; }
       drawRow(r, "F1", false);
     }
     y -= 6;
@@ -1002,7 +1007,7 @@ function drawPreviewPage(canvas, pv, page, cssW) {
   for (const d of page) {
     if (d.t === "rect") { c.fillStyle = rgb(d.fill); c.fillRect(d.x, pv.PH - d.y - d.h, d.w, d.h); }
     else if (d.t === "line") { c.strokeStyle = rgb(d.gray); c.lineWidth = d.w; c.beginPath(); c.moveTo(d.x1, pv.PH - d.y1); c.lineTo(d.x2, pv.PH - d.y2); c.stroke(); }
-    else { c.fillStyle = d.gray ? "rgb(84,84,84)" : "#000"; c.font = `${d.f === "F2" ? "bold " : ""}${d.size}px Helvetica, Arial, sans-serif`; c.textBaseline = "alphabetic"; c.fillText(d.s, d.x, pv.PH - d.y); }
+    else { c.fillStyle = d.color ? rgb(d.color) : d.gray ? "rgb(84,84,84)" : "#000"; c.font = `${d.f === "F2" ? "bold " : ""}${d.size}px Helvetica, Arial, sans-serif`; c.textBaseline = "alphabetic"; c.fillText(d.s, d.x, pv.PH - d.y); }
   }
 }
 function showPreview(filename, bytes, canSave) {
