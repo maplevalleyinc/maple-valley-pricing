@@ -63,6 +63,8 @@ th, td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: rig
 th { font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; background: var(--surface); }
 th small { display: block; text-transform: none; letter-spacing: 0; font-weight: 500; }
 td.name, th.name { text-align: left; white-space: normal; min-width: 150px; }
+th { vertical-align: bottom; }
+th .w1, th .w2 { display: block; white-space: nowrap; }
 table.fixedcols { table-layout: fixed; }
 table.fixedcols col.w { width: 100px; }
 table.fixedcols col.x { width: 80px; }
@@ -727,7 +729,7 @@ function viewPosts() {
   const sizes = P.solid.map(p => p.size);
   h += `<section class="card"><h2>Solid posts</h2>
     <div class="formula">Price per inch = (post size + 1/4") ÷ 144 × panel price per sq ft, for every layer glued up. Each layer is priced at its own thickness.</div>
-    <div class="scroll"><table class="sticky1"><thead><tr><th class="name">Size</th>${ed ? "<th class=\"name\">Glued up from</th>" : ""}${woods.map(w => `<th>${esc(w[0])}</th>`).join("")}${ed ? "<th></th>" : ""}</tr></thead><tbody>`;
+    <div class="scroll"><table class="sticky1"><thead><tr><th class="name">Size</th>${ed ? "<th class=\"name\">Glued up from</th>" : ""}${woods.map(w => `<th>${stackName(w[0])}</th>`).join("")}${ed ? "<th></th>" : ""}</tr></thead><tbody>`;
   P.solid.forEach((p, i) => {
     const base = ["solid", i];
     let name = `${p.size}" × ${p.size}"<span class="note">${esc(p.layers.map(([t, n]) => n + " × " + t).join(" + "))}</span>`;
@@ -751,7 +753,7 @@ function viewPosts() {
   for (const th of walls) {
     h += `<section class="card"><h2>${esc(hollowLabel(th))}</h2>
       <div class="formula">Price per inch = board width needed ÷ 144 × ${th} panel price per sq ft.</div>
-      <div class="scroll"><table class="sticky1"><thead><tr><th class="name">Size</th>${ed ? "<th>Board width needed<small>inches, all 4 sides</small></th>" : ""}${woods.map(w => `<th>${esc(w[0])}</th>`).join("")}${ed ? "<th></th>" : ""}</tr></thead><tbody>`;
+      <div class="scroll"><table class="sticky1"><thead><tr><th class="name">Size</th>${ed ? "<th>Board width needed<small>inches, all 4 sides</small></th>" : ""}${woods.map(w => `<th>${stackName(w[0])}</th>`).join("")}${ed ? "<th></th>" : ""}</tr></thead><tbody>`;
     P.hollow.forEach((x, i) => {
       if (x.th !== th) return;
       const base = ["hollow", i];
@@ -816,6 +818,10 @@ function pdfBlocks(cust) {
     if (n.tagName === "H2") return blocks.push({ t: "h2", text: n.innerText.trim() });
     if (n.tagName === "TABLE") {
       const cellOf = c => {
+        if (c.tagName === "TH" && c.querySelector(".w2")) {
+          const a = c.querySelector(".w1"), b = c.querySelector(".w2");
+          return { lines: [a ? a.textContent.trim() : "", b.textContent.trim()], align: "right", multi: true };
+        }
         const ls = lines(c), code = c.querySelector(".code");   // keep a gap between a part code and its name
         if (code && ls.length) { const ct = code.textContent.trim(); if (ct && ls[0].startsWith(ct)) ls[0] = ct + "  " + ls[0].slice(ct.length).trim(); }
         return { lines: ls.length ? ls : [""], align: getComputedStyle(c).textAlign === "left" || c.classList.contains("name") ? "left" : "right" };
@@ -840,6 +846,11 @@ function pdfBlocks(cust) {
 }
 // colours on the printed lists (PDF "r g b", 0–1)
 const PDFC = { brand: "0.17 0.42 0.26", head: "0.86 0.92 0.88", headText: "0.11 0.30 0.18", stripe: "0.955 0.968 0.957", date: "0.35 0.40 0.37" };
+// a wood column name on two lines ("Brown / Maple"), so every price column can be the same width
+function stackName(label) {
+  const w = String(label || "").trim().split(/\s+/);
+  return w.length < 2 ? `<span class="w2">${esc(w[0] || "")}</span>` : `<span class="w1">${esc(w.slice(0, -1).join(" "))}</span> <span class="w2">${esc(w[w.length - 1])}</span>`;
+}
 const BIZ = { name: "Maple Valley Inc", phone: "519-923-6980", email: "sales@maplevalleyinc.ca" };
 // Posts print like the shop's own post sheet: one table, sizes as fractions, hollow posts as bands
 function postsBlocks() {
@@ -852,7 +863,7 @@ function postsBlocks() {
   const table = { t: "table", head: [], body: [], color: "0 0.69 0.94", plainFirst: true };
   main.querySelectorAll("table").forEach((tb, ti) => {
     if (ti === 0) table.head = [[...tb.querySelectorAll("thead th")].map((th, i) => {
-      const words = th.firstChild ? th.firstChild.textContent.trim().split(/\s+/) : [""];
+      const words = [...th.childNodes].filter(n => n.nodeName !== "SMALL").map(n => n.textContent).join(" ").trim().split(/\s+/);
       const lines = i === 0 ? ["", "Size"] : words.length > 1 ? [words.slice(0, -1).join(" "), words[words.length - 1]] : ["", words[0]];
       return { lines, align: i === 0 ? "left" : "right", multi: true };
     })];
@@ -958,9 +969,11 @@ function buildPdf(blocks, fs) {
       const fillW = top ? AW : (!b.plainFirst && r[0] && r[0].align === "left" ? ws[0] : 0);
       if (fillW && fill !== "none") rect(fill, M, y - h + 1, fillW, h - 0.4);
       else if (top) rect(PDFC.head, M, y - h + 1, AW, h - 0.4);
+      const nl = Math.max(...r.map(c => c.lines.length)), stacked = r.some(c => c.multi && c.lines.length > 1);
       r.forEach((c, i) => c.lines.forEach((l, k) => {
         const sub = top && k > 0 && !c.multi;
-        const yy = y - LH * (k + 1) + 1, sz = sub ? FS * 0.85 : FS, ff = sub ? "F1" : f;
+        const off = top && stacked ? nl - c.lines.length : 0;   // next to two-line wood names, one-line headings sit on the bottom line
+        const yy = y - LH * (k + off + 1) + 1, sz = sub ? FS * 0.85 : FS, ff = sub ? "F1" : f;
         const x = c.align === "left" ? xs[i] + PAD : c.align === "center" ? (xs[i] + xs[i + 1] - pdfWidth(l, ff, sz)) / 2 : xs[i + 1] - PAD - pdfWidth(l, ff, sz);
         text(l, x, yy, ff, sz, sub, top && fill === "none" && !sub ? PDFC.headText : undefined);
       }));
@@ -1123,7 +1136,7 @@ function viewCustomer(c) {
     h += `<div class="scroll"><table class="sticky1${ed ? "" : " fixedcols"}" style="${ed ? "" : `min-width:${240 + extra * 80 + woods.length * 100}px`}">${cols}<thead><tr><th class="name">${sec.kind === "sizes" || sec.kind === "posts" ? "Size" : "Part"}</th>`;
     if (ed) h += sec.kind === "parts" ? `<th>Sq ft</th><th>Machining $</th><th>Priced as</th>` : sec.kind === "fixed" ? `<th>Price $</th>` : sec.kind === "sizes" ? `<th>Width</th><th>Length</th>` : `<th>Size</th><th>Length</th><th>Add $</th>`;
     else if (sec.kind === "parts") h += `<th>Sq ft</th><th>Mach</th>`;
-    h += woods.map(w => `<th>${esc(w[0])}</th>`).join("") + (ed ? `<th></th>` : "") + `</tr></thead><tbody>`;
+    h += woods.map(w => `<th>${stackName(w[0])}</th>`).join("") + (ed ? `<th></th>` : "") + `</tr></thead><tbody>`;
     for (const [r, ri] of rows) {
       const base = ["sections", si, "rows", ri];
       let name;
@@ -1605,10 +1618,12 @@ function alignTables() {
     }
     for (const list of Object.values(groups)) {
       for (const t of list) { const old = t.querySelector(":scope > colgroup.al"); if (old) old.remove(); t.style.tableLayout = ""; t.style.minWidth = ""; }
-      if (list.length < 2 || S.editing) continue;
+      if (S.editing || (list.length < 2 && !list[0].querySelector("th .w2"))) continue;
       list.forEach(t => (t.style.width = "auto"));
       const n = list[0].querySelector("thead tr").children.length, max = Array(n).fill(0);
       for (const t of list) [...t.querySelector("thead tr").children].forEach((c, i) => { max[i] = Math.max(max[i], c.getBoundingClientRect().width); });
+      const even = Math.max(...max.slice(1));          // every column after the first gets the same width
+      for (let i = 1; i < n; i++) max[i] = even;
       for (const t of list) {
         t.style.width = ""; t.style.tableLayout = "fixed";
         t.style.minWidth = Math.ceil(max.reduce((a, w, i) => a + (i ? Math.max(90, w + 16) : w), 0) + 40) + "px";
