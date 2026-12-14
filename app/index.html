@@ -63,6 +63,10 @@ th, td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: rig
 th { font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; background: var(--surface); }
 th small { display: block; text-transform: none; letter-spacing: 0; font-weight: 500; }
 td.name, th.name { text-align: left; white-space: normal; min-width: 150px; }
+table.fixedcols { table-layout: fixed; }
+table.fixedcols col.w { width: 100px; }
+table.fixedcols col.x { width: 80px; }
+table.fixedcols td, table.fixedcols th { overflow: hidden; text-overflow: ellipsis; }
 td.name .code { color: var(--muted); font-size: 12px; margin-right: 6px; }
 td.name .note { color: var(--muted); font-size: 12px; display: block; }
 tbody tr:hover td { background: var(--surface-2); }
@@ -1113,7 +1117,10 @@ function viewCustomer(c) {
     if (sec.footages && Object.keys(sec.footages).length) {
       h += `<div class="fields">${Object.entries(sec.footages).map(([n, v]) => `<label class="field">${esc(n)} (sq ft)${ed ? input(dp, ["sections", si, "footages", n], v, { label: `${sec.title} ${n} sq ft` }) : `<span style="color:var(--ink)">${esc(v)}</span>`}</label>`).join("")}</div>`;
     }
-    h += `<div class="scroll"><table class="sticky1"><thead><tr><th class="name">${sec.kind === "sizes" || sec.kind === "posts" ? "Size" : "Part"}</th>`;
+    // same fixed widths in every section, so the price columns line up down the page
+    const extra = !ed && sec.kind === "parts" ? 2 : 0;
+    const cols = ed ? "" : `<colgroup><col>${extra ? '<col class="x"><col class="x">' : ""}${woods.map(() => '<col class="w">').join("")}</colgroup>`;
+    h += `<div class="scroll"><table class="sticky1${ed ? "" : " fixedcols"}" style="${ed ? "" : `min-width:${240 + extra * 80 + woods.length * 100}px`}">${cols}<thead><tr><th class="name">${sec.kind === "sizes" || sec.kind === "posts" ? "Size" : "Part"}</th>`;
     if (ed) h += sec.kind === "parts" ? `<th>Sq ft</th><th>Machining $</th><th>Priced as</th>` : sec.kind === "fixed" ? `<th>Price $</th>` : sec.kind === "sizes" ? `<th>Width</th><th>Length</th>` : `<th>Size</th><th>Length</th><th>Add $</th>`;
     else if (sec.kind === "parts") h += `<th>Sq ft</th><th>Mach</th>`;
     h += woods.map(w => `<th>${esc(w[0])}</th>`).join("") + (ed ? `<th></th>` : "") + `</tr></thead><tbody>`;
