@@ -64,6 +64,8 @@ th { font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color:
 th small { display: block; text-transform: none; letter-spacing: 0; font-weight: 500; }
 td.name, th.name { text-align: left; white-space: normal; min-width: 150px; }
 th { vertical-align: bottom; }
+textarea.wide { width: 100%; font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); }
+.custnotes div { font-size: 14px; }
 th:not(.name):not(:first-child) { text-align: center; }
 th .w1, th .w2 { display: block; white-space: nowrap; }
 table.fixedcols { table-layout: fixed; }
@@ -456,17 +458,18 @@ function setIn(o, path, v) { const last = path[path.length - 1]; const parent = 
 const cents = v => v === null || v === undefined || v === "" || isNaN(+v) ? "" : Math.abs(+v * 100 - Math.round(+v * 100)) < 1e-9 ? (+v).toFixed(2) : String(v);
 function input(docPath, path, value, opts = {}) {
   const type = opts.type || "num";
-  const blank = value === null || value === undefined || value === "" || (type !== "text" && isNaN(+value));
+  const blank = value === null || value === undefined || value === "" || (type !== "text" && type !== "note" && isNaN(+value));
   const shown = type === "pct" ? (blank ? "" : +(value * 100).toFixed(4)) : type === "money" ? cents(value) : (value ?? "");
   const id = "f_" + (docPath + "_" + path.join("_")).replace(/[^A-Za-z0-9_-]/g, "_");
   const attrs = `id="${id}" data-doc="${esc(docPath)}" data-path='${esc(JSON.stringify(path))}' data-type="${type}" data-label="${esc(opts.label || "")}" aria-label="${esc(opts.label || "")}"`;
   if (!S.canWrite || !S.editing) return `<span>${blank && type !== "text" ? "" : type === "pct" ? esc(shown) + "%" : type === "money" ? money(+value) : esc(shown)}</span>`;
   if (type === "text") return `<input type="text" class="${opts.cls || "wide"}" ${attrs} value="${esc(shown)}">`;
+  if (type === "note") return `<textarea rows="3" class="wide" ${attrs}>${esc(shown)}</textarea>`;
   return `<input type="number" step="any" ${attrs} value="${esc(shown)}">`;
 }
 function readInput(el) {
   const type = el.dataset.type;
-  if (type === "text") return el.value;
+  if (type === "text" || type === "note") return el.value;
   if (el.value.trim() === "") return null;
   const v = parseFloat(el.value);
   if (isNaN(v)) return null;
@@ -1175,6 +1178,10 @@ function viewCustomer(c) {
     if (ed) h += `<div class="adder"><button data-act="addrow|${c.key}|${si}">+ Add ${sec.kind === "sizes" || sec.kind === "posts" ? "size" : "item"}</button></div>`;
     h += `</section>`;
   });
+  const noteLines = String(c.notes || "").split("\n").map(x => x.trim()).filter(Boolean);
+  if (ed) h += `<section class="card"><h2>Notes</h2>${input(dp, ["notes"], c.notes || "", { type: "note", label: "Notes at the bottom of the list" })}
+    <div class="sub">One note per line, e.g. “SN20 Sonoma Chair Back, machining only: $6.00”. Shows at the bottom of the list and on the printout.</div></section>`;
+  else if (noteLines.length && !q) h += `<section class="card custnotes"><h2>Notes</h2>${noteLines.map(l => `<div>${esc(l)}</div>`).join("")}</section>`;
   if (ed) h += `<section class="card"><h2>Add a section</h2><div class="adder"><input type="text" id="secname" class="mid" placeholder="e.g. 8/4 Material" aria-label="Section name">
     <select id="secthick" aria-label="Priced from">${THICKS.map(t => `<option ${t === "4/4" ? "selected" : ""}>${t}</option>`).join("")}</select>
     <select id="seckind" aria-label="Price type"><option value="panel">panel price</option><option value="board">board price</option></select>
