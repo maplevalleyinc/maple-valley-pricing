@@ -107,6 +107,7 @@
     }
     if (list.length) {
       notify(list);
+      if (list.every(c => c.path.startsWith("editing/"))) return;   // "who is editing" notes aren't price changes
       window.dispatchEvent(new CustomEvent("mvp-external", { detail: { who: msg.who, count: list.length, note: msg.note } }));
     }
   });

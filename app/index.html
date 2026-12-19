@@ -45,6 +45,7 @@ header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; b
 .pill { font-size: 12px; padding: 3px 9px; border-radius: 999px; background: var(--surface-2); color: var(--muted); white-space: nowrap; }
 .pill.ok { background: var(--accent-soft); color: var(--accent); }
 .pill.bad { background: var(--danger-soft); color: var(--danger); }
+.pill.warn { background: #fde7a8; color: #6b4300; font-weight: 600; }
 nav.tabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: thin; padding-bottom: 0; }
 nav.tabs a { font-family: var(--font-head); font-weight: 600; font-size: 15px; text-decoration: none; color: var(--muted); padding: 8px 12px 9px; border-bottom: 3px solid transparent; white-space: nowrap; }
 nav.tabs a:hover { color: var(--ink); }
@@ -181,7 +182,7 @@ body.editing .edit-only { display: revert; }
     <div class="bar">
       <div class="brand">Maple Valley Pricing<small id="effective"></small></div>
       <select id="edsel" data-act="pickEd" aria-label="Price list edition" hidden></select>
-      <div class="status"><span class="pill" id="who"></span><span class="pill" id="sync">Loading prices…</span><span id="editSlot"></span><button id="backupBtn" data-act="backup" hidden title="Save a copy of every list now">Back up</button></div>
+      <div class="status"><span class="pill warn" id="othersEditing" hidden></span><span class="pill" id="who"></span><span class="pill" id="sync">Loading prices…</span><span id="editSlot"></span><button id="backupBtn" data-act="backup" hidden title="Save a copy of every list now">Back up</button></div>
     </div>
     <nav class="tabs" id="tabs" aria-label="Price lists"></nav>
   </div>
@@ -1499,12 +1500,16 @@ function onAction(act, el) {
     case "deldraft": deleteDraft(p[0], el); return;
     case "toggleEdit": {
       if (!S.editing && !canEdit()) return;
+      if (!S.editing) {
+        const who = othersEditing();
+        if (who.length && !confirm(`${who.join(" and ")} ${who.length > 1 ? "are" : "is"} editing items right now.\n\nIf you both change the same list at once, the last one saved wins. Edit anyway?`)) return;
+      }
       S.editing = !S.editing;
       if (!S.editing) {                        // Done editing: save a backup of everything, start a fresh undo list
         if (S.dirty) backupNow("After editing");
         S.dirty = false; S.undo = [];
       }
-      render(); return;
+      render(); syncEditing(); return;
     }
     case "quickreset": Q = clone(QDEF); saveQ(); renderTab(); return;
     case "undo": undoLast(); return;
@@ -1665,6 +1670,35 @@ let alignQueued = false;
 new MutationObserver(() => { if (aligning || alignQueued) return; alignQueued = true; requestAnimationFrame(() => { alignQueued = false; alignTables(); }); })
   .observe(document.getElementById("main"), { childList: true, subtree: true });
 
+// ---------- who is editing: each person's computer shows when the other one has Edit items on ----------
+const EDIT_STALE_MS = 2 * 60 * 1000;          // a computer that was closed mid-edit stops showing after 2 minutes
+let editShown = false, editBeatAt = 0;
+function othersEditing() {
+  const now = Date.now();
+  return (S.editingOthers || []).filter(e => e && e.at && now - Date.parse(e.at) < EDIT_STALE_MS).map(e => e.name || "Someone");
+}
+function renderOthersEditing() {
+  const el = $("#othersEditing"); if (!el) return;
+  const who = othersEditing();
+  el.hidden = !who.length;
+  el.textContent = who.length ? `${who.join(" and ")} ${who.length > 1 ? "are" : "is"} editing` : "";
+  el.title = who.length ? "Changes they make show up here by themselves when they save." : "";
+}
+function publishEditing(on) {
+  if (!S.db || !S.myId || !S.canWrite) return;
+  const ref = S.db.doc("editing/" + S.myId);
+  editBeatAt = Date.now();
+  (on ? ref.set({ name: S.myName || "Someone", at: new Date().toISOString() }) : ref.delete()).catch(() => {});
+}
+function syncEditing() {
+  if (!S.started || !S.db) return;
+  if (!!S.editing !== editShown) { editShown = !!S.editing; publishEditing(editShown); }
+  else if (editShown && Date.now() - editBeatAt > 45000) publishEditing(true);   // still editing: keep the note fresh
+  renderOthersEditing();
+}
+setInterval(syncEditing, 1500);
+window.addEventListener("beforeunload", () => { if (editShown) publishEditing(false); });
+
 // ---------- routing ----------
 function route() {
   const h = decodeURIComponent((location.hash || "").slice(1));
@@ -1688,6 +1722,8 @@ window.addEventListener("hashchange", route);
     S.canWrite = can !== false;
     const me = await user.me();
     $("#who").textContent = (me.name || "Signed in") + (S.canWrite ? "" : " · view only");
+    S.myName = String(me.name || "").trim().split(/\s+/)[0] || "Someone";
+    db.collection("editing").onSnapshot(qs => { S.editingOthers = qs.docs.filter(d => d.id !== S.myId).map(d => d.data()); renderOthersEditing(); }, () => {});
     if (S.canWrite) $("#backupBtn").hidden = false;
   } else { $("#who").textContent = "Signed in"; }
   S.liveTimer = setTimeout(() => { if (!S.live) setSync("stale"); }, 10000);

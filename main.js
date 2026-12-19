@@ -199,5 +199,11 @@ ipcMain.handle("setup:finish", (_e, choice) => {
 
 app.on("second-instance", () => { const w = mainWin || setupWin; if (w) { if (w.isMinimized()) w.restore(); w.focus(); } });
 app.whenReady().then(() => { startMain(); updater.start(); });
-app.on("before-quit", () => { if (store) store.close(); });
+app.on("before-quit", () => {
+  if (!store) return;
+  // take down this computer's "is editing" note so the other computer stops showing it
+  const mine = cfg && store.docs["editing/" + cfg.id];
+  if (mine && mine.d !== null) { try { store.set("editing/" + cfg.id, null); } catch (e) {} }
+  store.close();
+});
 app.on("window-all-closed", () => app.quit());
