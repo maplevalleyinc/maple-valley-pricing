@@ -115,7 +115,7 @@
 
   const user = {
     async id() { return (await ready()).me.id; },
-    async can() { return true; },
+    async can() { return !(await ready()).readOnly; },     // the hidden copy Claude reads through can never change anything
     async me() { return { name: (await ready()).me.name }; },
     async profiles(ids) {
       const people = store.get("app/people") || {};

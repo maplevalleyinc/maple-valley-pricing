@@ -4,6 +4,10 @@ const os = require("os");
 const path = require("path");
 const { Store, bookFromBackup, validBook, DATA_DIR_NAME, FILE } = require("./store");
 const { createUpdater } = require("./updater");
+const claude = require("./claude-connect");
+
+// Claude's read-only price reader starts a hidden copy of the program with --mcp-render: it only reads the price file
+if (process.argv.includes("--mcp-render")) { require("./mcp-render.js")(); return; }
 
 app.setAppUserModelId("ca.maplevalleyinc.pricing");
 if (!app.requestSingleInstanceLock()) { app.quit(); }
@@ -96,6 +100,38 @@ function startMain() {
   });
   mainWin.on("closed", () => { mainWin = null; });
   buildMenu();
+  if (!claudeChecked) { claudeChecked = true; setTimeout(claudeCheck, 4000); }
+}
+
+// ----- Claude's read-only connection -----
+let claudeChecked = false;
+const canConnectClaude = () => process.platform === "win32" && app.isPackaged;
+const RESTART_CLAUDE = "Now quit Claude completely and open it again: right-click the Claude icon by the clock (bottom right) and choose Quit, then open Claude.\n\n"
+  + "After that you can ask Claude things like \"What's the Wormy 5/4 panel price?\" or \"What does Nithcraft pay for a Belmont in cherry?\"";
+function claudeCheck() {
+  if (!canConnectClaude() || !cfg) return;
+  try { claude.connect(app, { onlyIfPresent: true }); } catch (e) {}          // keep the connection pointing at this version
+  if (cfg.claudeAsked || !claude.hasClaude() || claude.isConnected()) return;
+  cfg.claudeAsked = true; writeCfg(cfg);
+  const r = dialog.showMessageBoxSync(mainWin, { type: "question", title: "Let Claude read the price lists?", buttons: ["Connect Claude", "Not now"], defaultId: 0, cancelId: 1,
+    message: "Let Claude read the price lists?",
+    detail: "The Claude app on this computer will be able to look up prices for you, even when this program is closed.\n\nClaude can only READ the prices. It can never change a price.\n\nYou can turn this off any time under Help › Claude can read the prices." });
+  if (r === 0) connectClaude();
+}
+function connectClaude() {
+  const r = claude.connect(app);
+  if (!r.done) return dialog.showMessageBox(mainWin, { type: "warning", title: "Claude", message: "Couldn't connect Claude.", detail: r.problems.join("\n") || "The Claude desktop app's settings weren't found on this computer." });
+  dialog.showMessageBox(mainWin, { type: "info", title: "Claude", message: "Claude can now read the price lists (read only).", detail: RESTART_CLAUDE });
+}
+async function claudeMenu() {
+  if (!canConnectClaude()) return dialog.showMessageBox(mainWin, { type: "info", title: "Claude", message: "This only works in the installed program on Windows." });
+  const on = claude.isConnected();
+  const r = await dialog.showMessageBox(mainWin, { type: "question", title: "Claude",
+    message: on ? "Claude can read the price lists on this computer." : "Claude can't read the price lists on this computer yet.",
+    detail: "When it's on, the Claude app on this computer can look up prices, even when this program is closed. Claude can only read the prices; it can never change one.",
+    buttons: on ? ["Keep it on", "Turn it off"] : ["Connect Claude", "Cancel"], defaultId: 0, cancelId: on ? 0 : 1 });
+  if (!on && r.response === 0) connectClaude();
+  if (on && r.response === 1) { claude.disconnect(); dialog.showMessageBox(mainWin, { type: "info", title: "Claude", message: "Claude can no longer read the price lists.", detail: "Quit Claude and open it again to finish." }); }
 }
 function buildMenu() {
   const tpl = [
@@ -109,7 +145,7 @@ function buildMenu() {
       { role: "quit", label: "Close" },
     ] },
     { label: "View", submenu: [{ role: "zoomIn", label: "Bigger" }, { role: "zoomOut", label: "Smaller" }, { role: "resetZoom", label: "Normal size" }, { type: "separator" }, { role: "togglefullscreen" }, { role: "toggleDevTools", visible: false }] },
-    { label: "Help", submenu: [{ label: "Check for updates…", click: () => updater.check(true) }, { label: "About Maple Valley Pricing", click: () => dialog.showMessageBox(mainWin, { type: "info", title: "Maple Valley Pricing",
+    { label: "Help", submenu: [{ label: "Check for updates…", click: () => updater.check(true) }, { label: "Claude can read the prices…", click: claudeMenu }, { label: "About Maple Valley Pricing", click: () => dialog.showMessageBox(mainWin, { type: "info", title: "Maple Valley Pricing",
       message: `Maple Valley Pricing ${app.getVersion()}`, detail: `Signed in as ${cfg ? cfg.name : "—"}.\nPrice book: ${cfg ? path.join(cfg.folder, DATA_DIR_NAME, FILE) : "—"}` }) }] },
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(tpl));
