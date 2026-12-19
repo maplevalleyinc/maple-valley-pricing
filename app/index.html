@@ -73,6 +73,10 @@ th .w1, th .w2 { display: block; white-space: nowrap; }
 table.fixedcols { table-layout: fixed; }
 table.fixedcols col.w { width: 100px; }
 table.fixedcols col.x { width: 80px; }
+table.fixedcols col.p { width: 232px; }
+th.panel, td.panel { text-align: left !important; }
+td.panel { font-size: 12.5px; color: var(--muted); }
+input.panelin { width: 230px; text-align: left; }
 table.fixedcols td, table.fixedcols th { overflow: hidden; text-overflow: ellipsis; }
 td.name .code { color: var(--muted); font-size: 12px; margin-right: 6px; }
 td.name .note { color: var(--muted); font-size: 12px; display: block; }
@@ -833,7 +837,7 @@ function pdfBlocks(cust) {
         return { lines: ls.length ? ls : [""], align: getComputedStyle(c).textAlign === "left" || c.classList.contains("name") ? "left" : "right" };
       };
       const hr = n.querySelector("thead tr");
-      const drop = new Set(cust && hr ? [...hr.children].map((c, i) => /^(sq\s*ft|mach)$/i.test(c.textContent.trim()) ? i : -1).filter(i => i >= 0) : []);
+      const drop = new Set(cust && hr ? [...hr.children].map((c, i) => /^(sq\s*ft|mach|panel size)$/i.test(c.textContent.trim()) ? i : -1).filter(i => i >= 0) : []);
       const cellsOf = r => [...r.children].filter((c, i) => !skip(c) && !drop.has(i)).map(cellOf);
       const head = [...n.querySelectorAll("thead tr")].map(cellsOf);
       const body = [...n.querySelectorAll("tbody tr")].map(cellsOf).filter(r => r.some(c => c.lines.join("")));
@@ -1137,8 +1141,9 @@ function viewCustomer(c) {
       <span class="grow"></span>${delBtn(`delcust|${c.key}`, "Delete this customer list", true)}</div></section>`;
   }
   const woods = colsSorted(c.woods).map(([w]) => w);
+  const hasPanel = c.sections.some(sc => sc.kind === "parts" && sc.rows.some(r => r.panel));
   c.sections.forEach((sec, si) => {
-    const rows = sec.rows.map((r, ri) => [r, ri]).filter(([r]) => !q || [r.part, r.code, r.sub].join(" ").toLowerCase().includes(q) || sec.kind === "sizes" && `${r.w} x ${r.l}`.includes(q));
+    const rows = sec.rows.map((r, ri) => [r, ri]).filter(([r]) => !q || [r.part, r.code, r.sub, r.panel].join(" ").toLowerCase().includes(q) || sec.kind === "sizes" && `${r.w} x ${r.l}`.includes(q));
     if (q && !rows.length) return;
     h += `<section class="card"><div class="head-row"><h2 class="grow">${ed ? input(dp, ["sections", si, "title"], sec.title, { type: "text", cls: "wide", label: "Section name" }) : esc(sec.title)}</h2>`;
     if (sec.kind === "sizes") h += `<span class="sub">${esc(sec.th)} panel price × sq ft${sec.edge ? " + edges at " : ""}</span>${sec.edge ? (ed ? input(dp, ["sections", si, "edge"], sec.edge, { type: "money", label: sec.title + " edge $ per inch" }) : `<span class="sub">${money(sec.edge)}/inch</span>`) : ""}`;
@@ -1149,8 +1154,10 @@ function viewCustomer(c) {
     }
     // same fixed widths in every section, so the price columns line up down the page
     const extra = !ed && sec.kind === "parts" ? 2 : 0;
-    const cols = ed ? "" : `<colgroup><col>${extra ? '<col class="x"><col class="x">' : ""}${woods.map(() => '<col class="w">').join("")}</colgroup>`;
+    const pcol = sec.kind === "parts" && (ed || hasPanel);      // Panel size column (shop info, not on customer printouts)
+    const cols = ed ? "" : `<colgroup><col>${pcol ? '<col class="p">' : ""}${extra ? '<col class="x"><col class="x">' : ""}${woods.map(() => '<col class="w">').join("")}</colgroup>`;
     h += `<div class="scroll"><table class="sticky1${ed ? "" : " fixedcols"}" style="">${cols}<thead><tr><th class="name">${sec.kind === "sizes" || sec.kind === "posts" ? "Size" : "Part"}</th>`;
+    if (pcol) h += `<th class="panel">Panel size</th>`;
     if (ed) h += sec.kind === "parts" ? `<th>Sq ft</th><th>Machining $</th><th>Priced as</th>` : sec.kind === "fixed" ? `<th>Price $</th>` : sec.kind === "sizes" ? `<th>Width</th><th>Length</th>` : `<th>Size</th><th>Length</th><th>Add $</th>`;
     else if (sec.kind === "parts") h += `<th>Sq ft</th><th>Mach</th>`;
     h += woods.map(w => `<th>${stackName(w[0])}</th>`).join("") + (ed ? `<th></th>` : "") + `</tr></thead><tbody>`;
@@ -1162,6 +1169,8 @@ function viewCustomer(c) {
       else name = ed ? `${r.code !== undefined ? input(dp, [...base, "code"], r.code, { type: "text", cls: "mid", label: "Part #" }) : ""}${input(dp, [...base, "part"], r.part, { type: "text", label: "Part name" })}`
         : `${r.code ? `<span class="code">${esc(r.code)}</span>` : ""}${esc(r.part)}${r.sub ? `<span class="note">${esc(r.sub)}</span>` : ""}${r.note ? `<span class="note">${esc(r.note)}</span>` : ""}${r.label ? `<span class="note">${esc(r.label)}</span>` : ""}`;
       h += `<tr><td class="name">${name}</td>`;
+      if (pcol) h += ed ? `<td class="panel">${r.link ? "" : input(dp, [...base, "panel"], r.panel || "", { type: "text", cls: "panelin", label: `${r.part} panel size` })}</td>`
+        : `<td class="panel" title="${esc(r.panel || "")}">${esc(r.panel || "")}</td>`;
       if (sec.kind === "parts") {
         const linked = r.link;
         if (ed) {
@@ -1667,11 +1676,13 @@ function alignTables() {
       const extra = Math.max(...fixed.map(t => t.querySelectorAll("col.x").length));
       const woods = Math.max(1, ...fixed.map(t => t.querySelectorAll("col.w").length));
       const ew = 74;                                            // Sq ft and Mach columns
-      const ww = Math.max(66, Math.min(100, Math.floor((avail - 190 - extra * ew) / woods)));
+      const pw = Math.max(0, ...fixed.map(t => t.querySelectorAll("col.p").length)) ? 232 : 0;   // Panel size column
+      const ww = Math.max(66, Math.min(100, Math.floor((avail - 190 - pw - extra * ew) / woods)));
       for (const t of fixed) {
         t.querySelectorAll("col.x").forEach(c => (c.style.width = ew + "px"));
         t.querySelectorAll("col.w").forEach(c => (c.style.width = ww + "px"));
-        t.style.minWidth = (150 + t.querySelectorAll("col.x").length * ew + t.querySelectorAll("col.w").length * ww) + "px";
+        t.querySelectorAll("col.p").forEach(c => (c.style.width = pw + "px"));
+        t.style.minWidth = (150 + t.querySelectorAll("col.p").length * pw + t.querySelectorAll("col.x").length * ew + t.querySelectorAll("col.w").length * ww) + "px";
       }
     }
   } finally { aligning = false; }
@@ -1680,6 +1691,33 @@ window.addEventListener("resize", () => { clearTimeout(window.__al); window.__al
 let alignQueued = false;
 new MutationObserver(() => { if (aligning || alignQueued) return; alignQueued = true; requestAnimationFrame(() => { alignQueued = false; alignTables(); }); })
   .observe(document.getElementById("main"), { childList: true, subtree: true });
+
+// ---------- panel sizes from "Machined Parts Panel sizes.xlsx" (Dec 2026), filled in once ----------
+// Only fills a row that has never had a panel size, and only if the part name still matches.
+const PANEL_FILL = {"lbb": {"r3": ["Baxter", "29-5/8 × 36-1/4 × 1-1/4 · makes 10"], "r4": ["Bancroft", "28-3/8 × 36 × 1-1/4 · makes 10"], "r5": ["Chattanooga", "28-3/8 × 36 × 1-1/4 · makes 10"], "r6": ["Chattanooga Bar", "28-1/8 × 43 × 1-1/4 · makes 10"], "r7": ["Contempo", "28-1/2 × 39-7/8 × 1-1/4 · makes 10"], "r8": ["Denver", "27-1/8 × 36-1/4 × 1-5/16 · makes 10"], "r10": ["Nevada", "26-1/8 × 37 × 1-5/16 · makes 10"], "r11": ["Parker Bar", "28 × 45 × 1-1/4 · makes 10"], "r12": ["Rafters", "27 × 42-3/8 × 1-1/4 · makes 10"], "r13": ["Rafters Bar", "25-3/4 × 45 × 1-1/4 · makes 10"], "r14": ["Steel City", "30 × 46-1/8 × 1-1/4 · makes 10"], "r15": ["Saratoga", "28-1/2 × 41-1/2 × 1-1/4 · makes 10"], "r16": ["Saratoga Bar", "27 × 45 × 1-1/4 · makes 10"], "r17": ["Sonoma", "32 × 24-3/4 × 1-1/4 · makes 10"], "r18": ["Tribeca Front", "23-1/4 × 18 × 1-1/4 · makes 10"], "r19": ["Tribeca Back", "29-1/4 × 35 × 1-1/4 · makes 10"], "r20": ["Tribeca Bar Front", "22-1/4 × 30 × 1-1/4 · makes 10"], "r21": ["Tribeca Bar Back", "26-3/8 × 43 × 1-1/4 · makes 10"], "r22": ["Kanata", "27 × 34 × 1-5/16 · makes 10"], "r23": ["Kenova", "5 × 45 × 1-5/16 · makes 4"], "r24": ["Kingsmill Arm", "6-7/8 × 28-3/8 × 1-5/16 · makes 2"], "r25": ["Kingsmill Arm Support", "5-3/8 × 18-7/8 × 1-5/16 · makes 4"], "r26": ["Savoy Arm", "5-3/4 × 15-1/2 × 1-5/16 · makes 2"], "r27": ["Savoy Arm Support", "6-3/8 × 19-3/8 × 1-5/16 · makes 4"], "r29": ["Rafters Arm", "5-3/4 × 29 × 1-1/16 · makes 4"], "r30": ["Rafters Arm Support", "5 × 19 × 1-1/16 · makes 4"], "r31": ["Saratoga Arm", "7 × 15-5/8 × 1-1/16 · makes 2"], "r32": ["Saratoga Arm Support", "6-1/2 × 19-1/4 × 1-1/16 · makes 4"], "r33": ["Steel City Arm", "5 × 16-1/4 × 1-1/16 · makes 2"], "r34": ["Steel City Arm Support", "4-1/4 × 19-1/2 × 1-1/16 · makes 4"], "r36": ["Barrelworks Long", "23-3/8 × 42 × 1-13/16 · makes 10"], "r37": ["Barrelworks Short", "31-1/2 × 28-1/4 × 1-13/16 · makes 15"], "r38": ["Barrelworks Bar Long", "20-1/2 × 45 × 1-13/16 · makes 10"], "r39": ["Barrelworks Bar Short", "28-1/8 × 18-3/4 × 1-13/16 · makes 15"], "dental": ["Dental Molding per 8' PC", "15-1/2 × 95-1/2 × 3/8 · makes 14"]}, "newton": {"r5": ["EV22 Side Apron", "5-3/4 × 26-5/8 × 7/8 · makes 1"], "r7": ["TR22 Legs", "10 × 35-3/8 × 1-1/16 · makes 2"], "r9": ["TR10 Legs", "10 × 16-1/2 × 1-5/16 · makes 4"], "r10": ["TR23 Legs", "9-1/4 × 15-3/8 × 1-5/16 · makes 4"], "r11": ["TRL23 Legs", "9-1/16 × 21-1/2 × 1-5/16 · makes 4"], "r12": ["TR32 Legs", "9-1/2 × 13-7/8 × 1-5/16 · makes 4"], "r13": ["TR120 Legs", "9-1/8 × 21-3/8 × 1-5/16 · makes 4"], "r14": ["TRL120 Legs", "9-1/16 × 27-5/8 × 1-5/16 · makes 4"], "r15": ["TRL180S Legs", "9-3/8 × 13-7/8 × 1-5/16 · makes 4"], "r16": ["TRL180M Legs", "9-1/8 × 17-3/4 × 1-5/16 · makes 4"], "r17": ["TRL2448 Legs", "9 × 25-3/4 × 1-5/16 · makes 4"], "r25": ["SR10X Base", "9-1/4 × 29-1/2 × 1-13/16 · makes 1 set"], "r26": ["UN10X Base", "11-7/8 × 29-1/4 × 1-13/16 · makes 1 set"], "r22": ["LA22 Legs", "6-1/2 × 31-1/8 × 1-5/8 · makes 1 leg  +  6 × 21-1/8 × 1-5/16 · makes 2 legs"]}, "sandridge": {"r4": ["COP 160 Curves(4)", "27-1/4 × 35-1/2 × 1-3/4 · makes 4"], "r5": ["COP 120 Curves(4)", "26 × 32-1/4 × 1-3/4 · makes 4"], "r6": ["COP 120 Curves(4) 36H", "28-1/2 × 37-1/8 × 1-3/4 · makes 4"], "r7": ["COP  23 Curves (4)", "18-3/8 × 11-1/8 × 1-3/4 · makes 4"], "r8": ["COP  23 Curves (4) TALL", "23-3/4 × 23-1/4 × 1-13/16 · makes 4"], "r9": ["COP 125 Curves(4)", "21 × 21 × 1-3/4 · makes 4"], "r10": ["COP 125 Curves(4) TALL", "27-1/8 × 30 × 1-13/16 · makes 4"], "r12": ["COP 340 Curves(4)", "34 × 51 × 1-3/4 · makes 4"], "r13": ["COP 340 Curves(4) 36H", "27 × 45-5/8 × 1-3/4 · makes 4"], "r14": ["COP 440 Curves(4)", "31 × 68-1/8 × 1-3/4 · makes 4"], "r15": ["COPHD60 Curves(4)", "27-1/2 × 46-1/2 × 1-13/16 · makes 4"], "r16": ["Yorkshire Head Post(2)", "9-5/8 × 52 × 1-3/4 · makes 2"], "r17": ["Yorkshire Long FB Post(2)", "6-5/8 × 31 × 1-3/4 · makes 2"], "r18": ["Yorkshire Short FB Post(2)", "6-1/4 × 22 × 1-3/4 · makes 2"], "r19": ["Yorkshire Wraparound(2)", "5-5/8 × 14-1/4 × 1-13/16 · makes 2"], "r20": ["Yorkshire Long 4SP Post(2)", "6-1/2 × 31-1/4 × 1-13/16 · makes 2"], "r21": ["Yorkshire Short 4SP Post(2)", "7-1/2 × 22 × 1-13/16 · makes 2"], "r22": ["Verona C T Curves(4)", "19-1/4 × 23-7/8 × 1-13/16 · makes 4"], "r23": ["Verona E T Curves(4)", "18-7/8 × 23-3/4 × 1-13/16 · makes 4"], "r24": ["D2821 Skirt(8)", "17-5/8 × 13-3/4 × 1-13/16 · makes 8"], "r25": ["D2848 Skirt(8)", "20-3/4 × 24-1/8 × 1-13/16 · makes 8"], "r26": ["Y2821 Skirt(8)", "16-1/2 × 11-3/8 × 1-13/16 · makes 8"], "r27": ["Y2848 Skirt(8)", "19-3/4 × 21-3/4 × 1-13/16 · makes 8"], "r28": ["TR Case Foot(4)", "5 × 13-1/4 × 1-13/16 · makes 4"], "r29": ["TR Bench leg(4)", "9-1/4 × 17-1/2 × 1-13/16 · makes 4"], "r31": ["TR 1860(4)", "9-1/4 × 23-7/8 × 1-5/16 · makes 4"], "r11": ["COP 240 Curves(4)", "24-1/2 × 33 × 1-3/4 · makes 2 · 2 panels per set"]}};
+let panelFillDone = false;
+async function fillPanelSizes() {
+  if (panelFillDone || !S.canWrite || !S.db || !S.started) return;
+  panelFillDone = true;
+  const norm = x => String(x || "").toLowerCase().replace(/\s+/g, " ").trim();
+  const eds = edIndex().list.filter(e => e.status !== "past");
+  for (const e of eds) {
+    const logs = [];
+    for (const [key, rows] of Object.entries(PANEL_FILL)) {
+      try {
+        const ref = S.db.doc(P("customers/" + key, e.id));
+        const snap = await ref.get(); if (!snap.exists) continue;
+        const c = snap.data(); let n = 0;
+        for (const sec of c.sections || []) for (const r of sec.rows || []) {
+          const f = rows[r.id];
+          if (f && r.panel === undefined && norm(r.part) === norm(f[0])) { r.panel = f[1]; n++; }
+        }
+        if (n) { await ref.set(Object.assign(c, { updatedBy: S.myId, updatedAt: new Date().toISOString() })); logs.push(`${c.name}: added ${n} panel size${n > 1 ? "s" : ""}`); }
+      } catch (err) { console.warn("Panel sizes skipped for", key, err && err.message); }
+    }
+    if (logs.length) { try { await addLog(logs.map(t => (e.status === "draft" ? `${e.label || edLabel(e.id)} draft: ` : "") + t)); } catch (err) {} }
+  }
+}
 
 // ---------- who is editing: each person's computer shows when the other one has Edit items on ----------
 const EDIT_STALE_MS = 2 * 60 * 1000;          // a computer that was closed mid-edit stops showing after 2 minutes
@@ -1703,6 +1741,7 @@ function publishEditing(on) {
 }
 function syncEditing() {
   if (!S.started || !S.db) return;
+  if (!panelFillDone && !S.editing && S.edStarted && ready()) fillPanelSizes();
   if (!!S.editing !== editShown) { editShown = !!S.editing; publishEditing(editShown); }
   else if (editShown && Date.now() - editBeatAt > 45000) publishEditing(true);   // still editing: keep the note fresh
   renderOthersEditing();
