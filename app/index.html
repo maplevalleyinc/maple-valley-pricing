@@ -61,10 +61,11 @@ h2 { font-family: var(--font-head); font-size: 18px; margin: 0; text-wrap: balan
 .scroll { overflow-x: auto; min-width: 0; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
 th, td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
-th { font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; background: var(--surface); }
-th small { display: block; text-transform: none; letter-spacing: 0; font-weight: 500; }
+th { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink); font-weight: 700; background: var(--surface); }
+th small { display: block; text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 11px; color: var(--muted); }
 td.name, th.name { text-align: left; white-space: normal; min-width: 150px; }
 th { vertical-align: bottom; }
+thead:has(small) th { vertical-align: top; }    /* headings with a small size line under them (3/8, 4/4…): every heading lines up along the top */
 textarea.wide { width: 100%; font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); }
 .custnotes div { font-size: 14px; }
 th:not(.name):not(:first-child) { text-align: center; }
