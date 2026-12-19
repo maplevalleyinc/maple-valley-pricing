@@ -84,6 +84,16 @@ function startMain() {
   mainWin.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: "deny" }; });
   mainWin.webContents.on("will-navigate", (e, url) => { if (!url.startsWith("file:")) { e.preventDefault(); if (/^https?:/.test(url)) shell.openExternal(url); } });
   if (warn) mainWin.webContents.once("did-finish-load", () => setTimeout(() => send("store:status", { kind: "warn", message: warn }), 1500));
+  // closing: finish any typing that hasn't been saved yet (saves wait for a short pause in typing)
+  let closingOk = false;
+  mainWin.on("close", e => {
+    if (closingOk) return;
+    e.preventDefault();
+    const w = mainWin, done = () => { if (closingOk) return; closingOk = true; if (store) store.flush(); if (!w.isDestroyed()) w.close(); };
+    setTimeout(done, 4000);
+    w.webContents.executeJavaScript(`(async () => { try { document.activeElement && document.activeElement.blur && document.activeElement.blur(); if (typeof flushAll === "function") await flushAll(); } catch (e) {} })()`, true)
+      .then(() => setTimeout(done, 400), done);
+  });
   mainWin.on("closed", () => { mainWin = null; });
   buildMenu();
 }
