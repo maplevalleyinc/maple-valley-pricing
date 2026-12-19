@@ -894,7 +894,11 @@ function buildPdf(blocks, fs) {
     const n = Math.max(...all.map(r => r.length));
     const ws = Array(n).fill(0);
     for (const [rows, f] of [[b.head, "F2"], [b.body.filter(r => !r.band), "F1"]]) for (const r of rows) r.forEach((c, i) => {
-      for (const l of c.lines) ws[i] = Math.max(ws[i], pdfWidth(l, f, fs) + 2 * PAD); });
+      c.lines.forEach((l, k) => {     // small second lines under a heading (like "1/2"–7/8"") are measured at their small size
+        const sub = f === "F2" && k > 0 && !c.multi;
+        ws[i] = Math.max(ws[i], pdfWidth(l, sub ? "F1" : f, sub ? fs * 0.85 : fs) + 2 * PAD); }); });
+    // every column after the name column gets the same width, so the price columns are evenly spaced
+    if (n > 2) { const even = Math.max(...ws.slice(1)); for (let i = 1; i < n; i++) ws[i] = even; }
     return ws;
   };
   const widest = Math.max(0, ...blocks.filter(b => b.t === "table").map(b => tableWidth(b, FS).reduce((a, x) => a + x, 0)));
@@ -957,10 +961,15 @@ function buildPdf(blocks, fs) {
     }
     // every table with the same columns shares one set of widths, so the columns line up down the page
     const ws = shared[b.cols].slice(), total = ws.reduce((a, x) => a + x, 0);
-    if (total < AW) { const extra = (AW - total) / ws.length; for (let i = 0; i < ws.length; i++) ws[i] += extra; }
+    if (total < AW) {       // spare room goes to the price columns evenly (the name column keeps what it needs)
+      const from = ws.length > 2 ? 1 : 0, extra = (AW - total) / (ws.length - from);
+      for (let i = from; i < ws.length; i++) ws[i] += extra;
+    }
     const xs = ws.reduce((a, w, i) => (a.push(a[i] + w), a), [M]);
     const fill = b.color || "1 1 0";   // yellow like the shop's own price sheets (posts use their blue)
     let stripe = 0;
+    // prices sit in a block centred under their heading, right-aligned inside it so the decimals still line up
+    const bodyMax = ws.map((_, i) => Math.max(0, ...b.body.filter(r => !r.band && r[i]).map(r => Math.max(...r[i].lines.map(l => pdfWidth(l, "F1", FS))))));
     const drawRow = (r, f, top) => {
       if (r.band) {                      // a section band across the whole table
         const h = LH + 4;
@@ -980,7 +989,8 @@ function buildPdf(blocks, fs) {
         const off = top && stacked ? nl - c.lines.length : 0;   // next to two-line wood names, one-line headings sit on the bottom line
         const yy = y - LH * (k + off + 1) + 1, sz = sub ? FS * 0.85 : FS, ff = sub ? "F1" : f;
         const al = top && i > 0 && c.align !== "left" ? "center" : c.align;     // headings over the price columns are centred
-        const x = al === "left" ? xs[i] + PAD : al === "center" ? (xs[i] + xs[i + 1] - pdfWidth(l, ff, sz)) / 2 : xs[i + 1] - PAD - pdfWidth(l, ff, sz);
+        const right = !top && i > 0 && bodyMax[i] ? Math.min(xs[i + 1] - PAD, (xs[i] + xs[i + 1] + bodyMax[i]) / 2) : xs[i + 1] - PAD;
+        const x = al === "left" ? xs[i] + PAD : al === "center" ? (xs[i] + xs[i + 1] - pdfWidth(l, ff, sz)) / 2 : right - pdfWidth(l, ff, sz);
         text(l, x, yy, ff, sz, sub, top && fill === "none" && !sub ? PDFC.headText : undefined);
       }));
       y -= h; line(M, y + 1, M + AW, y + 1, top ? (fill === "none" ? PDFC.brand : 0.25) : 0.72, top ? 0.8 : 0.4);
