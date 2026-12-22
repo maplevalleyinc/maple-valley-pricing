@@ -1138,7 +1138,9 @@ function printBtn() {
 // ---------- Email: opens a new Outlook email To you, CC (or BCC) this page's list, with this list's PDF attached ----------
 // Only on Sam's computer for now. The address lists live in app/emails (not tied to an edition).
 const EMAIL_FROM = "sales@maplevalleyinc.ca";
-const canEmail = () => !!(window.mvp && window.mvp.outlook) && (S.myId === "sam" || /^sam\b/i.test(S.myName || ""));
+// Everyone gets the Email button; only Sam's computer keeps email lists (on others, Outlook opens with no one filled in)
+const canEmail = () => !!(window.mvp && window.mvp.outlook);
+const hasEmailLists = () => canEmail() && (S.myId === "sam" || /^sam\b/i.test(S.myName || ""));
 // Regular Panels and Posts share one list and go out together; small orders lists stay separate per tab
 const emailKey = () => S.tab === "panels" || S.tab === "posts" ? (S.mode[S.tab] === "small" ? S.tab + ":small" : "panelsposts") : S.tab;
 const emailLists = () => (S.emails && S.emails.lists) || {};
@@ -1157,7 +1159,7 @@ const emailList = key => {
 const splitAddrs = t => String(t || "").split(/[\s,;]+/).map(a => a.trim()).filter(Boolean);
 const goodAddr = a => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a);
 function emailCard() {
-  if (!canEmail() || S.editing) return "";
+  if (!hasEmailLists() || S.editing) return "";
   const key = emailKey(), l = emailList(key);
   const where = key === "panelsposts" ? "the regular Panels <strong>and</strong> Posts price lists" : S.tab === "panels" || S.tab === "posts" ? "the small orders " + S.tab + " list" : "this list";
   // other pages suggest people from the regular Panels/Posts list as you type
@@ -1244,7 +1246,7 @@ async function emailAddGroup() {
 // once: the "Customers- Weekly" Outlook group goes on the regular Panels and Posts lists
 let seedTried = false;
 async function seedEmailLists() {
-  if (seedTried || !canEmail() || !S.db || !S.emails || S.emails.seededWeekly || !window.mvp.outlookGroup) return;
+  if (seedTried || !hasEmailLists() || !S.db || !S.emails || S.emails.seededWeekly || !window.mvp.outlookGroup) return;
   seedTried = true;
   try {
     const r = await addGroupTo(["panelsposts"], "Customers- Weekly");
@@ -1256,11 +1258,11 @@ async function seedEmailLists() {
 }
 async function emailListNow(btn) {
   if (!canEmail()) return;
-  const key = emailKey(), saved = emailList(key);
+  const key = emailKey(), lists = hasEmailLists(), saved = lists ? emailList(key) : { people: [], mode: "cc" };
   const list = { mode: saved.mode, addrs: saved.people.map(p => p.email).filter(goodAddr) };
   const skipped = saved.people.map(p => p.email).filter(a => !goodAddr(a));
-  if (skipped.length && !confirm(`${skipped.join(", ")} ${skipped.length > 1 ? "don't look like email addresses" : "doesn't look like an email address"} and will be left off.\n\nOpen the email anyway?`)) return;
-  if (!list.addrs.length) { toast("Add the email addresses for this list first (Email list, at the bottom)."); const t = $("#emailNew"); if (t) { t.scrollIntoView({ block: "center" }); t.focus(); } return; }
+  if (lists && skipped.length && !confirm(`${skipped.join(", ")} ${skipped.length > 1 ? "don't look like email addresses" : "doesn't look like an email address"} and will be left off.\n\nOpen the email anyway?`)) return;
+  if (lists && !list.addrs.length) { toast("Add the email addresses for this list first (Email list, at the bottom)."); const t = $("#emailNew"); if (t) { t.scrollIntoView({ block: "center" }); t.focus(); } return; }
   const ed = edInfo(S.ed) || {};
   if (ed.status === "draft" && !confirm("You're looking at the DRAFT prices. Customers don't have these yet.\n\nEmail the draft prices anyway?")) return;
   if (ed.status === "past" && !confirm("You're looking at an OLD edition. Email these old prices anyway?")) return;
@@ -1279,9 +1281,9 @@ async function emailListNow(btn) {
   if (btn) btn.disabled = true;
   toast("Opening Outlook…");
   try {
-    const r = await window.mvp.outlook({ to: EMAIL_FROM, cc: list.mode === "bcc" ? "" : list.addrs.join("; "), bcc: list.mode === "bcc" ? list.addrs.join("; ") : "",
+    const r = await window.mvp.outlook({ to: lists ? EMAIL_FROM : "", cc: list.mode === "bcc" ? "" : list.addrs.join("; "), bcc: list.mode === "bcc" ? list.addrs.join("; ") : "",
       subject, body, files: pdfs.map(p => ({ filename: p.filename, data: Array.from(p.bytes) })) });
-    if (r && r.ok) toast("The email is open in Outlook. Check it and press Send.");
+    if (r && r.ok) toast(lists ? "The email is open in Outlook. Check it and press Send." : "The email is open in Outlook. Type who it goes to and press Send.");
     else toast(r && r.fallback ? "Outlook couldn't be opened directly, so a plain email was started. Attach the PDF from the folder that just opened." : "Couldn't open Outlook: " + ((r && r.error) || "unknown problem"));
   } catch (e) { toast("Couldn't open Outlook."); }
   finally { if (btn) btn.disabled = false; }
