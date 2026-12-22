@@ -538,7 +538,14 @@ document.addEventListener("change", e => {
     if (el.tagName === "SELECT") { applySelect(el, doc, path, val); return; }
     const old = el.dataset.old !== undefined ? JSON.parse(el.dataset.old) : null;
     delete el.dataset.old;
-    if (JSON.stringify(old) !== JSON.stringify(val)) save(el.dataset.doc, describe(el, old, val));
+    if (JSON.stringify(old) !== JSON.stringify(val)) {
+      save(el.dataset.doc, describe(el, old, val));
+      // a panel size isn't a price: copy it to the same part in the other editions
+      if (path[path.length - 1] === "panel" && el.dataset.doc.startsWith("customers/")) {
+        const row = ((doc.sections || [])[path[1]] || { rows: [] }).rows[path[3]];
+        if (row) setTimeout(() => copyPanelSize(el.dataset.doc.split("/")[1], row.id, row.part, val), 1200);
+      }
+    }
     if (el.dataset.rerender) render();
     return;
   }
@@ -1904,6 +1911,44 @@ async function fillPanelSizes() {
     }
     if (logs.length) { try { await addLog(logs.map(t => (e.status === "draft" ? `${e.label || edLabel(e.id)} draft: ` : "") + t)); } catch (err) {} }
   }
+  try { await matchPanelSizes(); } catch (err) {}
+}
+
+// ---------- panel sizes are the same in every edition (current, draft, later ones; past ones are left alone) ----------
+const samePart = (a, b) => String(a || "").toLowerCase().replace(/\s+/g, " ").trim() === String(b || "").toLowerCase().replace(/\s+/g, " ").trim();
+async function copyPanelSize(key, rowId, part, value) {
+  if (!S.canWrite || !S.db) return;
+  for (const e of edIndex().list) {
+    if (e.status === "past" || e.id === S.ed) continue;
+    try {
+      const ref = S.db.doc(P("customers/" + key, e.id)), snap = await ref.get(); if (!snap.exists) continue;
+      const c = snap.data(); let changed = false;
+      for (const sec of c.sections || []) for (const r of sec.rows || []) {
+        if (r.id === rowId && samePart(r.part, part) && (r.panel || "") !== (value || "")) { r.panel = value || ""; changed = true; }
+      }
+      if (changed) await ref.set(Object.assign(c, { updatedBy: S.myId, updatedAt: new Date().toISOString() }));
+    } catch (err) { console.warn("Panel size not copied to", e.id, err && err.message); }
+  }
+}
+// once per start: a part with a size in one edition and none in another gets it filled in
+async function matchPanelSizes() {
+  const eds = edIndex().list.filter(e => e.status !== "past");
+  if (eds.length < 2) return;
+  const docs = {};
+  for (const e of eds) for (const key of Object.keys(S.data.customers || {})) {
+    try { const ref = S.db.doc(P("customers/" + key, e.id)), snap = await ref.get(); if (snap.exists) (docs[key] = docs[key] || []).push({ ref, c: snap.data(), changed: false }); } catch (err) {}
+  }
+  let n = 0;
+  for (const list of Object.values(docs)) {
+    const known = {};                                   // row id -> {part, panel} from any edition that has a size
+    for (const d of list) for (const sec of d.c.sections || []) for (const r of sec.rows || []) if (r.panel && !known[r.id]) known[r.id] = { part: r.part, panel: r.panel };
+    for (const d of list) for (const sec of d.c.sections || []) for (const r of sec.rows || []) {
+      const k = known[r.id];
+      if (k && r.panel === undefined && samePart(r.part, k.part)) { r.panel = k.panel; d.changed = true; n++; }
+    }
+    for (const d of list) if (d.changed) { try { await d.ref.set(Object.assign(d.c, { updatedBy: S.myId, updatedAt: new Date().toISOString() })); } catch (err) {} }
+  }
+  if (n) console.log("Panel sizes copied between editions:", n);
 }
 
 // ---------- who is editing: each person's computer shows when the other one has Edit items on ----------
