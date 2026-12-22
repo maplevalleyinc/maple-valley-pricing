@@ -74,6 +74,11 @@ table.fixedcols { table-layout: fixed; }
 table.fixedcols col.w { width: 100px; }
 table.fixedcols col.x { width: 80px; }
 table.fixedcols col.p { width: 232px; }
+.emailcard .muted { color: var(--muted); font-size: 13px; margin: 4px 0 10px; }
+.emailrow { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+.emailrow textarea { flex: 1 1 360px; min-height: 64px; font: inherit; font-size: 14px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; resize: vertical; }
+.emailmode { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+.emailmode select { font: inherit; font-size: 14px; padding: 6px 8px; }
 th.panel, td.panel { text-align: left !important; }
 td.panel { font-size: 12.5px; color: var(--muted); white-space: normal !important; overflow: visible !important; line-height: 1.25; }
 input.panelin { width: 230px; text-align: left; }
@@ -499,6 +504,7 @@ document.addEventListener("input", e => {
   if (e.target.id === "newed") S.newEd = e.target.value;
 });
 document.addEventListener("change", e => {
+  if (e.target.id === "emailAddrs" || e.target.id === "emailMode") { saveEmailList(e.target.dataset.emailkey).then(() => { if (e.target.id === "emailMode") renderTab(); }); return; }
   if (e.target.matches && e.target.matches('input[type=file][data-file="restore"]')) {
     const f = e.target.files && e.target.files[0]; e.target.value = "";
     if (f) restoreFromFile(f);
@@ -581,6 +587,7 @@ function renderTab(keepFocus) {
   else if (S.data.customers[t]) main.innerHTML = viewCustomer(S.data.customers[t]);
   else { S.tab = "costs"; main.innerHTML = viewCosts(); }
   if (S.edStarted) main.insertAdjacentHTML("afterbegin", edBanner());
+  if (t === "panels" || t === "posts" || S.data.customers[t]) main.insertAdjacentHTML("beforeend", emailCard());
   renderEditSlot();
   updateCells(true);
   if (t === "costs") renderLog();
@@ -813,7 +820,7 @@ function pdfStr(str) {
 function pdfBlocks(cust) {
   const blocks = [];
   // customer lists leave out the shop's working numbers: part footages, the sq ft and machining columns, colour
-  const skip = n => n.matches && (n.matches("button, .seg, input, select, .edit-only, .adder, .pill, .edbanner, script, style, [hidden]")
+  const skip = n => n.matches && (n.matches("button, .seg, input, select, textarea, .emailcard, .edit-only, .adder, .pill, .edbanner, script, style, [hidden]")
     || cust && n.matches(".fields, .head-row > .sub"));
   // leave out the shop's own notes (how prices are worked out) — the print goes to customers
   const forCustomer = s => s.replace(/,? worked out from the panel prices on the Costs tab/i, "")
@@ -1068,21 +1075,24 @@ function showPreview(filename, bytes, canSave) {
   });
 }
 const pdfPages = bytes => { const m = /\/Count (\d+)/.exec(new TextDecoder("latin1").decode(bytes)); return m ? +m[1] : 1; };
-async function printList(btn) {
+// the PDF of the list on screen, exactly as Print makes it (also what Email attaches)
+function makeListPdf() {
   const h1 = $("#main h1");
   const title = (h1 ? h1.innerText : "Price list").trim() || "Price list";
+  const cust = !!S.data.customers[S.tab];
+  const blocks = S.tab === "posts" ? postsBlocks() : pdfBlocks(cust);
+  let bytes = buildPdf(blocks);
+  // customer lists go out on one sheet: tighten the type until it fits
+  for (let fs = 8.25; cust && pdfPages(bytes) > 1 && fs >= 5.5; fs -= 0.25) bytes = buildPdf(blocks, fs);
+  const filename = title.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim() + ".pdf";
+  return { title, filename, bytes };
+}
+async function printList(btn) {
   let dl = null;
   try { dl = await claude.use("downloads"); } catch (e) {}
-  let bytes;
-  try {
-    const cust = !!S.data.customers[S.tab];
-    const blocks = S.tab === "posts" ? postsBlocks() : pdfBlocks(cust);
-    bytes = buildPdf(blocks);
-    // customer lists go out on one sheet: tighten the type until it fits
-    for (let fs = 8.25; cust && pdfPages(bytes) > 1 && fs >= 5.5; fs -= 0.25) bytes = buildPdf(blocks, fs);
-  }
+  let bytes, filename;
+  try { ({ bytes, filename } = makeListPdf()); }
   catch (e) { console.error(e); toast("Couldn't make the PDF for this list."); return; }
-  const filename = title.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim() + ".pdf";
   if (!(await showPreview(filename, bytes, !!dl))) return;    // look it over first; Cancel saves nothing
   if (btn) btn.disabled = true;
   try {
@@ -1094,7 +1104,69 @@ async function printList(btn) {
   } finally { if (btn) btn.disabled = false; }
 }
 function printBtn() {
-  return `<button data-act="print" title="Print this price list">Print</button>`;
+  return `<button data-act="print" title="Print this price list">Print</button>`
+    + (canEmail() ? `<button data-act="emailList" title="Open an email in Outlook with this price list attached">Email</button>` : "");
+}
+
+// ---------- Email: opens a new Outlook email To you, CC (or BCC) this page's list, with this list's PDF attached ----------
+// Only on Sam's computer for now. The address lists live in app/emails (not tied to an edition).
+const EMAIL_FROM = "sales@maplevalleyinc.ca";
+const canEmail = () => !!(window.mvp && window.mvp.outlook) && (S.myId === "sam" || /^sam\b/i.test(S.myName || ""));
+const emailKey = () => S.tab === "panels" || S.tab === "posts" ? S.tab + (S.mode[S.tab] === "small" ? ":small" : "") : S.tab;
+const emailLists = () => (S.emails && S.emails.lists) || {};
+const emailList = key => emailLists()[key] || { addrs: [], mode: S.data.customers[key] ? "cc" : "bcc" };
+const splitAddrs = t => String(t || "").split(/[\s,;]+/).map(a => a.trim()).filter(Boolean);
+const goodAddr = a => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a);
+function emailCard() {
+  if (!canEmail() || S.editing) return "";
+  const key = emailKey(), l = emailList(key);
+  const where = S.tab === "panels" || S.tab === "posts" ? (S.mode[S.tab] === "small" ? "the small orders list" : "the regular list") : "this list";
+  return `<section class="card emailcard" aria-label="Email list">
+    <h2>Email list</h2>
+    <p class="muted">The <strong>Email</strong> button opens a new email in Outlook: To ${esc(EMAIL_FROM)}, ${l.mode === "bcc" ? "BCC" : "CC"} everyone below, with ${where} attached as a PDF. You check it and press Send.</p>
+    <div class="emailrow">
+      <textarea id="emailAddrs" data-emailkey="${esc(key)}" rows="3" placeholder="Email addresses, one per line">${esc(l.addrs.join("\n"))}</textarea>
+      <label class="emailmode">Send them as
+        <select id="emailMode" data-emailkey="${esc(key)}"><option value="cc" ${l.mode !== "bcc" ? "selected" : ""}>CC (everyone sees each other)</option><option value="bcc" ${l.mode === "bcc" ? "selected" : ""}>BCC (hidden from each other)</option></select>
+      </label>
+    </div>
+  </section>`;
+}
+async function saveEmailList(key) {
+  const ta = $("#emailAddrs"), sel = $("#emailMode");
+  if (!ta || !sel || !S.db) return;
+  const addrs = [...new Set(splitAddrs(ta.value))];
+  const bad = addrs.filter(a => !goodAddr(a));
+  const lists = Object.assign({}, emailLists(), { [key]: { addrs, mode: sel.value } });
+  S.emails = Object.assign({}, S.emails || {}, { lists });
+  try { await S.db.doc("app/emails").set(S.emails); } catch (e) { toast("Couldn't save the email list."); return; }
+  toast(bad.length ? `Saved. Check ${bad.length > 1 ? "these" : "this"}: ${bad.join(", ")}` : "Email list saved.");
+}
+async function emailListNow(btn) {
+  if (!canEmail()) return;
+  const key = emailKey(), l = emailList(key);
+  if ($("#emailAddrs") && splitAddrs($("#emailAddrs").value).join() !== l.addrs.join()) await saveEmailList(key);
+  const saved = emailList(key), list = Object.assign({}, saved, { addrs: saved.addrs.filter(goodAddr) });
+  const skipped = saved.addrs.filter(a => !goodAddr(a));
+  if (skipped.length && !confirm(`${skipped.join(", ")} ${skipped.length > 1 ? "don't look like email addresses" : "doesn't look like an email address"} and will be left off.\n\nOpen the email anyway?`)) return;
+  if (!list.addrs.length) { toast("Add the email addresses for this list first (Email list, at the bottom)."); const t = $("#emailAddrs"); if (t) { t.scrollIntoView({ block: "center" }); t.focus(); } return; }
+  const ed = edInfo(S.ed) || {};
+  if (ed.status === "draft" && !confirm("You're looking at the DRAFT prices. Customers don't have these yet.\n\nEmail the draft prices anyway?")) return;
+  if (ed.status === "past" && !confirm("You're looking at an OLD edition. Email these old prices anyway?")) return;
+  let pdf;
+  try { pdf = makeListPdf(); } catch (e) { console.error(e); toast("Couldn't make the PDF for this list."); return; }
+  const eff = S.data.settings.effective;
+  const subject = `Maple Valley Inc - ${pdf.title} - effective ${eff}`;
+  const body = `Hi,\n\nAttached is our price list, effective ${eff}.\n\nThank you,`;
+  if (btn) btn.disabled = true;
+  toast("Opening Outlook…");
+  try {
+    const r = await window.mvp.outlook({ to: EMAIL_FROM, cc: list.mode === "bcc" ? "" : list.addrs.join("; "), bcc: list.mode === "bcc" ? list.addrs.join("; ") : "",
+      subject, body, filename: pdf.filename, data: Array.from(pdf.bytes) });
+    if (r && r.ok) toast("The email is open in Outlook. Check it and press Send.");
+    else toast(r && r.fallback ? "Outlook couldn't be opened directly, so a plain email was started. Attach the PDF from the folder that just opened." : "Couldn't open Outlook: " + ((r && r.error) || "unknown problem"));
+  } catch (e) { toast("Couldn't open Outlook."); }
+  finally { if (btn) btn.disabled = false; }
 }
 // Edit items / Done editing / Undo live in the frozen header, so they stay in reach however far down you scroll
 const EDIT_HINT = { costs: "Change costs and settings, add or remove woods and thicknesses", posts: "Add, change or delete post sizes" };
@@ -1539,6 +1611,7 @@ function onAction(act, el) {
       if (!wasArmed) { S.confirm = act; renderTab(); const btn = document.querySelector(`[data-act="${CSS.escape(act)}"]`); if (btn) btn.focus(); return; }
       restoreBackup(p[0], el); return;
     }
+    case "emailList": { if (S.editing) { S.editing = false; render(); } emailListNow(el); return; }
     case "print": {
       if (S.editing) { S.editing = false; render(); }   // print the clean list, not the edit boxes
       printList(el);
@@ -1773,6 +1846,7 @@ window.addEventListener("hashchange", route);
     const me = await user.me();
     $("#who").textContent = (me.name || "Signed in") + (S.canWrite ? "" : " · view only");
     S.myName = String(me.name || "").trim().split(/\s+/)[0] || "Someone";
+    db.doc("app/emails").onSnapshot(s => { S.emails = s.exists ? s.data() : {}; }, () => {});
     db.collection("editing").onSnapshot(qs => { S.editingOthers = qs.docs.filter(d => d.id !== S.myId).map(d => d.data()); renderOthersEditing(); }, () => {});
     if (S.canWrite) $("#backupBtn").hidden = false;
   } else { $("#who").textContent = "Signed in"; }

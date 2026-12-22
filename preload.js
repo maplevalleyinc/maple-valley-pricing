@@ -2,6 +2,7 @@ const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("mvp", {
   load: () => ipcRenderer.invoke("store:load"),
+  outlook: mail => ipcRenderer.invoke("mail:outlook", mail),
   setDoc: (path, data) => ipcRenderer.invoke("store:set", path, data),
   getBackupDoc: path => ipcRenderer.invoke("backup:get", path),
   setBackupDoc: (path, data) => ipcRenderer.invoke("backup:set", path, data),

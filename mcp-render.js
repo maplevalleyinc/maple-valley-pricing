@@ -86,7 +86,7 @@ function pageReader(want) {
     for (const [key, name, customer] of lists) {
       S.tab = key; render(); await wait(60);
       document.querySelectorAll("#main section.card").forEach(n => {     // leave out the program's housekeeping cards
-        const h = n.querySelector("h2"); if (h && /^(recent changes|editions|backups|quick quote)\b/i.test(h.textContent.trim())) n.setAttribute("hidden", "");
+        const h = n.querySelector("h2"); if (h && /^(recent changes|editions|backups|quick quote|email list)\b/i.test(h.textContent.trim())) n.setAttribute("hidden", "");
       });
       out.push({ key, name, customer: !!customer, text: toText(key === "posts" ? postsBlocks() : pdfBlocks(false)) });
     }

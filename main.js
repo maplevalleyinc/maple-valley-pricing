@@ -159,6 +159,50 @@ ipcMain.handle("backup:get", (_e, p) => store ? store.getBackup(String(p)) : nul
 ipcMain.handle("backup:set", (_e, p, data) => { if (store) store.setBackup(String(p), data); return true; });
 
 // Save a PDF or backup file: ask where, then open PDFs so they can be printed
+// Email: write the list's PDF to a temp folder, then have Outlook (the program on this PC) open a new email
+// with it attached. Nothing is sent: the person checks it and presses Send.
+ipcMain.handle("mail:outlook", async (_e, m) => {
+  const dir = path.join(app.getPath("temp"), "Maple Valley price lists");
+  fs.mkdirSync(dir, { recursive: true });
+  try { for (const f of fs.readdirSync(dir)) if (Date.now() - fs.statSync(path.join(dir, f)).mtimeMs > 7 * 864e5) fs.unlinkSync(path.join(dir, f)); } catch (e) {}
+  const name = String(m.filename || "Price list.pdf").replace(/[\\/:*?"<>|]+/g, " ").trim() || "Price list.pdf";
+  const file = path.join(dir, name);
+  fs.writeFileSync(file, Buffer.from(m.data || []));
+  const html = String(m.body || "").split("\n").map(l => l.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") || "&nbsp;")
+    .map(l => `<p style="margin:0">${l}</p>`).join("");
+  const job = path.join(dir, "email-" + Date.now() + ".json"), ps1 = path.join(dir, "open-in-outlook.ps1");
+  fs.writeFileSync(job, JSON.stringify({ to: m.to || "", cc: m.cc || "", bcc: m.bcc || "", subject: m.subject || "", html, file }), "utf8");
+  fs.writeFileSync(ps1, [
+    "param([string]$j)",
+    "$ErrorActionPreference = 'Stop'",
+    "$d = Get-Content -Raw -Encoding UTF8 -LiteralPath $j | ConvertFrom-Json",
+    "$o = New-Object -ComObject Outlook.Application",
+    "$m = $o.CreateItem(0)",
+    "$m.To = $d.to",
+    "if ($d.cc) { $m.CC = $d.cc }",
+    "if ($d.bcc) { $m.BCC = $d.bcc }",
+    "$m.Subject = $d.subject",
+    "[void]$m.Attachments.Add([string]$d.file)",
+    "$m.Display()",                                            // Display first so Outlook adds your signature
+    "$h = [string]$m.HTMLBody",
+    "$i = $h.IndexOf('<body')",
+    "if ($i -ge 0) { $k = $h.IndexOf('>', $i); $m.HTMLBody = $h.Insert($k + 1, [string]$d.html) } else { $m.HTMLBody = [string]$d.html + $h }",
+    "try { $m.GetInspector.Activate() } catch {}",
+  ].join("\r\n"), "utf8");
+  const result = await new Promise(resolve => {
+    if (process.platform !== "win32") return resolve({ ok: false, error: "Outlook only works on Windows." });
+    const { execFile } = require("child_process");
+    execFile("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-STA", "-File", ps1, "-j", job], { windowsHide: true, timeout: 60000 },
+      (err, _out, stderr) => resolve(err ? { ok: false, error: String(stderr || err.message).trim().split("\n")[0].slice(0, 200) } : { ok: true }));
+  });
+  try { fs.unlinkSync(job); } catch (e) {}
+  if (result.ok) return result;
+  // Outlook couldn't be driven (e.g. the "new Outlook" app): start a plain email and show the PDF so it can be dragged in
+  const q = [["cc", m.cc], ["bcc", m.bcc], ["subject", m.subject], ["body", m.body]].filter(([, v]) => v).map(([k, v]) => k + "=" + encodeURIComponent(v)).join("&");
+  try { await shell.openExternal("mailto:" + encodeURIComponent(m.to || "") + (q ? "?" + q : "")); shell.showItemInFolder(file); return { ok: false, fallback: true, error: result.error }; }
+  catch (e) { return result; }
+});
+
 ipcMain.handle("file:save", async (_e, name, bytes) => {
   const ext = path.extname(name).slice(1).toLowerCase();
   const r = await dialog.showSaveDialog(mainWin, { defaultPath: path.join(app.getPath("documents"), name),
