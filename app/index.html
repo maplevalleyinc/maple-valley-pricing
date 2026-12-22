@@ -516,6 +516,12 @@ document.addEventListener("input", e => {
   if (e.target.id === "newed") S.newEd = e.target.value;
 });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && (e.target.id === "emailNew" || e.target.id === "emailNewName")) { e.preventDefault(); emailEdit("add"); } });
+document.addEventListener("input", e => {
+  if (e.target.id !== "emailNew" || !$("#emailSuggest")) return;
+  const v = e.target.value.trim().toLowerCase();
+  const p = emailList("panelsposts").people.find(q => q.email.toLowerCase() === v);
+  if (p && (e.inputType === "insertReplacementText" || !e.inputType)) { $("#emailNewName").value = p.name || ""; emailEdit("add"); }
+});
 document.addEventListener("change", e => {
   if (e.target.id === "emailMode") { emailEdit("mode", e.target.value); return; }
   if (e.target.classList && e.target.classList.contains("eaddr")) { emailEdit("change", e.target); return; }
@@ -1147,6 +1153,9 @@ function emailCard() {
   if (!canEmail() || S.editing) return "";
   const key = emailKey(), l = emailList(key);
   const where = key === "panelsposts" ? "the regular Panels <strong>and</strong> Posts price lists" : S.tab === "panels" || S.tab === "posts" ? "the small orders " + S.tab + " list" : "this list";
+  // other pages suggest people from the regular Panels/Posts list as you type
+  const pool = key === "panelsposts" ? [] : emailList("panelsposts").people.filter(p => goodAddr(p.email) && !l.people.some(q => q.email.toLowerCase() === p.email.toLowerCase()));
+  const suggest = pool.length ? `<datalist id="emailSuggest">${pool.map(p => `<option value="${esc(p.email)}">${esc(p.name || p.email)}</option>`).join("")}</datalist>` : "";
   const rows = l.people.map((p, i) => `<li class="emailperson${goodAddr(p.email) ? "" : " bad"}">
       <span class="ename" title="${esc(p.name)}">${esc(p.name || "")}</span>
       <input type="email" class="eaddr" data-ei="${i}" value="${esc(p.email)}" aria-label="Email address${p.name ? " for " + esc(p.name) : ""}">
@@ -1156,7 +1165,8 @@ function emailCard() {
     <p class="muted">The <strong>Email</strong> button opens a new email in Outlook: To ${esc(EMAIL_FROM)}, ${l.mode === "bcc" ? "BCC" : "CC"} everyone below, with ${where} attached as ${key === "panelsposts" ? "two PDFs" : "a PDF"}. You check it and press Send.</p>
     <div class="emailrow">
       <div class="emaillist">${rows ? `<ul>${rows}</ul>` : `<p class="muted">No one on this list yet.</p>`}
-        <div class="eadd"><input id="emailNewName" placeholder="Name (optional)" aria-label="Name"><input id="emailNew" type="email" placeholder="Add an email address" aria-label="Add an email address"><button data-act="emailAdd">Add</button></div>
+        <div class="eadd"><input id="emailNewName" placeholder="Name (optional)" aria-label="Name"><input id="emailNew" ${suggest ? 'list="emailSuggest"' : ""} placeholder="${suggest ? "Start typing a name or address" : "Add an email address"}" aria-label="Add an email address" autocomplete="off"><button data-act="emailAdd">Add</button></div>
+        ${suggest}
         <div class="eadd"><input id="emailGroup" value="Customers- Weekly" aria-label="Outlook contact group name"><button data-act="emailGroup">Add an Outlook contact group</button></div>
       </div>
       <label class="emailmode">Send them as
