@@ -1126,24 +1126,34 @@ function printBtn() {
 // Only on Sam's computer for now. The address lists live in app/emails (not tied to an edition).
 const EMAIL_FROM = "sales@maplevalleyinc.ca";
 const canEmail = () => !!(window.mvp && window.mvp.outlook) && (S.myId === "sam" || /^sam\b/i.test(S.myName || ""));
-const emailKey = () => S.tab === "panels" || S.tab === "posts" ? S.tab + (S.mode[S.tab] === "small" ? ":small" : "") : S.tab;
+// Regular Panels and Posts share one list and go out together; small orders lists stay separate per tab
+const emailKey = () => S.tab === "panels" || S.tab === "posts" ? (S.mode[S.tab] === "small" ? S.tab + ":small" : "panelsposts") : S.tab;
 const emailLists = () => (S.emails && S.emails.lists) || {};
 // an entry is { name, email }; older saves were plain address strings
 const normPeople = l => (l.people || l.addrs || []).map(x => typeof x === "string" ? { name: "", email: x } : { name: x.name || "", email: x.email || "" });
-const emailList = key => { const l = emailLists()[key] || {}; return { people: normPeople(l), mode: l.mode || (S.data.customers[key] ? "cc" : "bcc") }; };
+const emailList = key => {
+  let l = emailLists()[key];
+  if (!l && key === "panelsposts") {            // first time: join the old separate Panels and Posts lists
+    const a = emailLists().panels || {}, b = emailLists().posts || {}, people = normPeople(a);
+    for (const p of normPeople(b)) if (!people.some(q => q.email.toLowerCase() === p.email.toLowerCase())) people.push(p);
+    l = { people, mode: a.mode || b.mode };
+  }
+  l = l || {};
+  return { people: normPeople(l), mode: l.mode || (S.data.customers[key] ? "cc" : "bcc") };
+};
 const splitAddrs = t => String(t || "").split(/[\s,;]+/).map(a => a.trim()).filter(Boolean);
 const goodAddr = a => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a);
 function emailCard() {
   if (!canEmail() || S.editing) return "";
   const key = emailKey(), l = emailList(key);
-  const where = S.tab === "panels" || S.tab === "posts" ? (S.mode[S.tab] === "small" ? "the small orders list" : "the regular list") : "this list";
+  const where = key === "panelsposts" ? "the regular Panels <strong>and</strong> Posts price lists" : S.tab === "panels" || S.tab === "posts" ? "the small orders " + S.tab + " list" : "this list";
   const rows = l.people.map((p, i) => `<li class="emailperson${goodAddr(p.email) ? "" : " bad"}">
       <span class="ename" title="${esc(p.name)}">${esc(p.name || "")}</span>
       <input type="email" class="eaddr" data-ei="${i}" value="${esc(p.email)}" aria-label="Email address${p.name ? " for " + esc(p.name) : ""}">
       <button class="ex" data-act="emailRemove|${i}" title="Take ${esc(p.name || p.email)} off this list" aria-label="Remove ${esc(p.name || p.email)}">✕</button></li>`).join("");
   return `<section class="card emailcard" aria-label="Email list" data-emailkey="${esc(key)}">
-    <h2>Email list <span class="ecount">${l.people.length} ${l.people.length === 1 ? "person" : "people"}</span></h2>
-    <p class="muted">The <strong>Email</strong> button opens a new email in Outlook: To ${esc(EMAIL_FROM)}, ${l.mode === "bcc" ? "BCC" : "CC"} everyone below, with ${where} attached as a PDF. You check it and press Send.</p>
+    <h2>Email list${key === "panelsposts" ? " <span class=\"ecount\">same list on Panels and Posts ·</span>" : ""} <span class="ecount">${l.people.length} ${l.people.length === 1 ? "person" : "people"}</span></h2>
+    <p class="muted">The <strong>Email</strong> button opens a new email in Outlook: To ${esc(EMAIL_FROM)}, ${l.mode === "bcc" ? "BCC" : "CC"} everyone below, with ${where} attached as ${key === "panelsposts" ? "two PDFs" : "a PDF"}. You check it and press Send.</p>
     <div class="emailrow">
       <div class="emaillist">${rows ? `<ul>${rows}</ul>` : `<p class="muted">No one on this list yet.</p>`}
         <div class="eadd"><input id="emailNewName" placeholder="Name (optional)" aria-label="Name"><input id="emailNew" type="email" placeholder="Add an email address" aria-label="Add an email address"><button data-act="emailAdd">Add</button></div>
@@ -1220,7 +1230,7 @@ async function seedEmailLists() {
   if (seedTried || !canEmail() || !S.db || !S.emails || S.emails.seededWeekly || !window.mvp.outlookGroup) return;
   seedTried = true;
   try {
-    const r = await addGroupTo(["panels", "posts"], "Customers- Weekly");
+    const r = await addGroupTo(["panelsposts"], "Customers- Weekly");
     S.emails = Object.assign({}, S.emails, { lists: r.lists, seededWeekly: true });
     await S.db.doc("app/emails").set(S.emails);
     toast(`Added the ${r.total} people in your Outlook "Customers- Weekly" group to the regular Panels and Posts email lists.`);
@@ -1237,16 +1247,23 @@ async function emailListNow(btn) {
   const ed = edInfo(S.ed) || {};
   if (ed.status === "draft" && !confirm("You're looking at the DRAFT prices. Customers don't have these yet.\n\nEmail the draft prices anyway?")) return;
   if (ed.status === "past" && !confirm("You're looking at an OLD edition. Email these old prices anyway?")) return;
-  let pdf;
-  try { pdf = makeListPdf(); } catch (e) { console.error(e); toast("Couldn't make the PDF for this list."); return; }
+  let pdfs = [];
+  try {
+    if (key === "panelsposts") {                 // both regular lists, made exactly as Print makes them
+      const keep = { tab: S.tab, panels: S.mode.panels, posts: S.mode.posts };
+      try {
+        for (const t of ["panels", "posts"]) { S.tab = t; S.mode[t] = "regular"; renderTab(); pdfs.push(makeListPdf()); }
+      } finally { S.tab = keep.tab; S.mode.panels = keep.panels; S.mode.posts = keep.posts; renderTab(); }
+    } else pdfs = [makeListPdf()];
+  } catch (e) { console.error(e); toast("Couldn't make the PDF for this list."); return; }
   const eff = S.data.settings.effective;
-  const subject = `Maple Valley Inc - ${pdf.title} - effective ${eff}`;
-  const body = `Hi,\n\nAttached is our price list, effective ${eff}.\n\nThank you,`;
+  const subject = key === "panelsposts" ? `Maple Valley Inc - Panel and Post Prices - effective ${eff}` : `Maple Valley Inc - ${pdfs[0].title} - effective ${eff}`;
+  const body = `Hi,\n\nAttached ${pdfs.length > 1 ? "are our panel and post price lists" : "is our price list"}, effective ${eff}.\n\nThank you,`;
   if (btn) btn.disabled = true;
   toast("Opening Outlook…");
   try {
     const r = await window.mvp.outlook({ to: EMAIL_FROM, cc: list.mode === "bcc" ? "" : list.addrs.join("; "), bcc: list.mode === "bcc" ? list.addrs.join("; ") : "",
-      subject, body, filename: pdf.filename, data: Array.from(pdf.bytes) });
+      subject, body, files: pdfs.map(p => ({ filename: p.filename, data: Array.from(p.bytes) })) });
     if (r && r.ok) toast("The email is open in Outlook. Check it and press Send.");
     else toast(r && r.fallback ? "Outlook couldn't be opened directly, so a plain email was started. Attach the PDF from the folder that just opened." : "Couldn't open Outlook: " + ((r && r.error) || "unknown problem"));
   } catch (e) { toast("Couldn't open Outlook."); }

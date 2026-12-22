@@ -165,13 +165,17 @@ ipcMain.handle("mail:outlook", async (_e, m) => {
   const dir = path.join(app.getPath("temp"), "Maple Valley price lists");
   fs.mkdirSync(dir, { recursive: true });
   try { for (const f of fs.readdirSync(dir)) if (Date.now() - fs.statSync(path.join(dir, f)).mtimeMs > 7 * 864e5) fs.unlinkSync(path.join(dir, f)); } catch (e) {}
-  const name = String(m.filename || "Price list.pdf").replace(/[\\/:*?"<>|]+/g, " ").trim() || "Price list.pdf";
-  const file = path.join(dir, name);
-  fs.writeFileSync(file, Buffer.from(m.data || []));
+  const files = (m.files || [{ filename: m.filename, data: m.data }]).map(f => {
+    const name = String(f.filename || "Price list.pdf").replace(/[\\/:*?"<>|]+/g, " ").trim() || "Price list.pdf";
+    const file = path.join(dir, name);
+    fs.writeFileSync(file, Buffer.from(f.data || []));
+    return file;
+  });
+  const file = files[0];
   const html = String(m.body || "").split("\n").map(l => l.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") || "&nbsp;")
     .map(l => `<p style="margin:0">${l}</p>`).join("");
   const job = path.join(dir, "email-" + Date.now() + ".json"), ps1 = path.join(dir, "open-in-outlook.ps1");
-  fs.writeFileSync(job, JSON.stringify({ to: m.to || "", cc: m.cc || "", bcc: m.bcc || "", subject: m.subject || "", html, file }), "utf8");
+  fs.writeFileSync(job, JSON.stringify({ to: m.to || "", cc: m.cc || "", bcc: m.bcc || "", subject: m.subject || "", html, files }), "utf8");
   fs.writeFileSync(ps1, [
     "param([string]$j)",
     "$ErrorActionPreference = 'Stop'",
@@ -182,7 +186,7 @@ ipcMain.handle("mail:outlook", async (_e, m) => {
     "if ($d.cc) { $m.CC = $d.cc }",
     "if ($d.bcc) { $m.BCC = $d.bcc }",
     "$m.Subject = $d.subject",
-    "[void]$m.Attachments.Add([string]$d.file)",
+    "foreach ($f in @($d.files)) { [void]$m.Attachments.Add([string]$f) }",
     "$m.Display()",                                            // Display first so Outlook adds your signature
     "$h = [string]$m.HTMLBody",
     "$i = $h.IndexOf('<body')",
