@@ -76,7 +76,19 @@ table.fixedcols col.x { width: 80px; }
 table.fixedcols col.p { width: 232px; }
 .emailcard .muted { color: var(--muted); font-size: 13px; margin: 4px 0 10px; }
 .emailrow { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
-.emailrow textarea { flex: 1 1 360px; min-height: 64px; font: inherit; font-size: 14px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; resize: vertical; }
+.emaillist { flex: 1 1 520px; }
+.emaillist ul { list-style: none; margin: 0 0 8px; padding: 0; columns: 2 440px; column-gap: 24px; }
+.emailperson { display: flex; align-items: center; gap: 8px; padding: 3px 0; break-inside: avoid; border-bottom: 1px solid var(--line); }
+.emailperson .ename { flex: 0 0 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.emailperson .eaddr { flex: 1 1 auto; min-width: 0; font: inherit; font-size: 13.5px; padding: 3px 6px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: inherit; }
+.emailperson .eaddr:hover, .emailperson .eaddr:focus { border-color: var(--line); background: var(--surface); }
+.emailperson.bad .eaddr { border-color: var(--danger); color: var(--danger); }
+.emailperson .ex { flex: 0 0 auto; border: 0; background: transparent; color: var(--muted); font-size: 14px; padding: 2px 8px; border-radius: 6px; cursor: pointer; }
+.emailperson .ex:hover { background: var(--danger-soft); color: var(--danger); }
+.eadd { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+.eadd input { font: inherit; font-size: 14px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; }
+.eadd #emailNewName { flex: 0 1 190px; } .eadd #emailNew { flex: 1 1 260px; } .eadd #emailGroup { flex: 0 1 190px; }
+.emailcard .ecount { font: 500 13px var(--sans, inherit); color: var(--muted); margin-left: 8px; }
 .emailmode { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
 .emailmode select { font: inherit; font-size: 14px; padding: 6px 8px; }
 th.panel, td.panel { text-align: left !important; }
@@ -503,8 +515,10 @@ document.addEventListener("input", e => {
   if (e.target.id === "search") { S.search = e.target.value; renderTab(true); }
   if (e.target.id === "newed") S.newEd = e.target.value;
 });
+document.addEventListener("keydown", e => { if (e.key === "Enter" && (e.target.id === "emailNew" || e.target.id === "emailNewName")) { e.preventDefault(); emailEdit("add"); } });
 document.addEventListener("change", e => {
-  if (e.target.id === "emailAddrs" || e.target.id === "emailMode") { saveEmailList(e.target.dataset.emailkey).then(() => { if (e.target.id === "emailMode") renderTab(); }); return; }
+  if (e.target.id === "emailMode") { emailEdit("mode", e.target.value); return; }
+  if (e.target.classList && e.target.classList.contains("eaddr")) { emailEdit("change", e.target); return; }
   if (e.target.matches && e.target.matches('input[type=file][data-file="restore"]')) {
     const f = e.target.files && e.target.files[0]; e.target.value = "";
     if (f) restoreFromFile(f);
@@ -1114,42 +1128,112 @@ const EMAIL_FROM = "sales@maplevalleyinc.ca";
 const canEmail = () => !!(window.mvp && window.mvp.outlook) && (S.myId === "sam" || /^sam\b/i.test(S.myName || ""));
 const emailKey = () => S.tab === "panels" || S.tab === "posts" ? S.tab + (S.mode[S.tab] === "small" ? ":small" : "") : S.tab;
 const emailLists = () => (S.emails && S.emails.lists) || {};
-const emailList = key => emailLists()[key] || { addrs: [], mode: S.data.customers[key] ? "cc" : "bcc" };
+// an entry is { name, email }; older saves were plain address strings
+const normPeople = l => (l.people || l.addrs || []).map(x => typeof x === "string" ? { name: "", email: x } : { name: x.name || "", email: x.email || "" });
+const emailList = key => { const l = emailLists()[key] || {}; return { people: normPeople(l), mode: l.mode || (S.data.customers[key] ? "cc" : "bcc") }; };
 const splitAddrs = t => String(t || "").split(/[\s,;]+/).map(a => a.trim()).filter(Boolean);
 const goodAddr = a => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a);
 function emailCard() {
   if (!canEmail() || S.editing) return "";
   const key = emailKey(), l = emailList(key);
   const where = S.tab === "panels" || S.tab === "posts" ? (S.mode[S.tab] === "small" ? "the small orders list" : "the regular list") : "this list";
-  return `<section class="card emailcard" aria-label="Email list">
-    <h2>Email list</h2>
+  const rows = l.people.map((p, i) => `<li class="emailperson${goodAddr(p.email) ? "" : " bad"}">
+      <span class="ename" title="${esc(p.name)}">${esc(p.name || "")}</span>
+      <input type="email" class="eaddr" data-ei="${i}" value="${esc(p.email)}" aria-label="Email address${p.name ? " for " + esc(p.name) : ""}">
+      <button class="ex" data-act="emailRemove|${i}" title="Take ${esc(p.name || p.email)} off this list" aria-label="Remove ${esc(p.name || p.email)}">✕</button></li>`).join("");
+  return `<section class="card emailcard" aria-label="Email list" data-emailkey="${esc(key)}">
+    <h2>Email list <span class="ecount">${l.people.length} ${l.people.length === 1 ? "person" : "people"}</span></h2>
     <p class="muted">The <strong>Email</strong> button opens a new email in Outlook: To ${esc(EMAIL_FROM)}, ${l.mode === "bcc" ? "BCC" : "CC"} everyone below, with ${where} attached as a PDF. You check it and press Send.</p>
     <div class="emailrow">
-      <textarea id="emailAddrs" data-emailkey="${esc(key)}" rows="3" placeholder="Email addresses, one per line">${esc(l.addrs.join("\n"))}</textarea>
+      <div class="emaillist">${rows ? `<ul>${rows}</ul>` : `<p class="muted">No one on this list yet.</p>`}
+        <div class="eadd"><input id="emailNewName" placeholder="Name (optional)" aria-label="Name"><input id="emailNew" type="email" placeholder="Add an email address" aria-label="Add an email address"><button data-act="emailAdd">Add</button></div>
+        <div class="eadd"><input id="emailGroup" value="Customers- Weekly" aria-label="Outlook contact group name"><button data-act="emailGroup">Add an Outlook contact group</button></div>
+      </div>
       <label class="emailmode">Send them as
-        <select id="emailMode" data-emailkey="${esc(key)}"><option value="cc" ${l.mode !== "bcc" ? "selected" : ""}>CC (everyone sees each other)</option><option value="bcc" ${l.mode === "bcc" ? "selected" : ""}>BCC (hidden from each other)</option></select>
+        <select id="emailMode"><option value="cc" ${l.mode !== "bcc" ? "selected" : ""}>CC (everyone sees each other)</option><option value="bcc" ${l.mode === "bcc" ? "selected" : ""}>BCC (hidden from each other)</option></select>
       </label>
     </div>
   </section>`;
 }
-async function saveEmailList(key) {
-  const ta = $("#emailAddrs"), sel = $("#emailMode");
-  if (!ta || !sel || !S.db) return;
-  const addrs = [...new Set(splitAddrs(ta.value))];
-  const bad = addrs.filter(a => !goodAddr(a));
-  const lists = Object.assign({}, emailLists(), { [key]: { addrs, mode: sel.value } });
+async function saveEmailList(key, people, mode, msg) {
+  if (!S.db) return;
+  const lists = Object.assign({}, emailLists(), { [key]: { people, mode } });
   S.emails = Object.assign({}, S.emails || {}, { lists });
   try { await S.db.doc("app/emails").set(S.emails); } catch (e) { toast("Couldn't save the email list."); return; }
-  toast(bad.length ? `Saved. Check ${bad.length > 1 ? "these" : "this"}: ${bad.join(", ")}` : "Email list saved.");
+  if (msg) toast(msg);
+  renderTab();
+}
+function emailEdit(kind, arg) {
+  const card = $(".emailcard"); if (!card) return;
+  const key = card.dataset.emailkey, l = emailList(key), people = l.people.slice();
+  if (kind === "remove") { const p = people.splice(+arg, 1)[0]; return saveEmailList(key, people, l.mode, `${p.name || p.email} taken off this list.`); }
+  if (kind === "change") {
+    const v = String(arg.value || "").trim(), i = +arg.dataset.ei;
+    if (!v) { const p = people.splice(i, 1)[0]; return saveEmailList(key, people, l.mode, `${p.name || p.email} taken off this list.`); }
+    if (!goodAddr(v)) { toast(`"${v}" doesn't look like an email address.`); arg.closest("li").classList.add("bad"); return; }
+    people[i] = Object.assign({}, people[i], { email: v }); return saveEmailList(key, people, l.mode, "Email address changed.");
+  }
+  if (kind === "add") {
+    const name = ($("#emailNewName").value || "").trim(), added = [];
+    for (const a of splitAddrs($("#emailNew").value)) {
+      if (!goodAddr(a)) { toast(`"${a}" doesn't look like an email address.`); return; }
+      if (!people.some(p => p.email.toLowerCase() === a.toLowerCase())) { people.push({ name, email: a }); added.push(a); }
+    }
+    if (!added.length) { toast("That address is already on this list."); return; }
+    return saveEmailList(key, people, l.mode, `Added ${added.join(", ")}.`);
+  }
+  if (kind === "mode") return saveEmailList(key, people, arg, null);
+}
+// Pull a contact group's members out of Outlook on this computer (the addresses never leave this PC)
+async function outlookGroup(name) {
+  const r = await window.mvp.outlookGroup(name);
+  if (!r || !r.ok) throw new Error((r && r.error) || "Outlook didn't answer.");
+  return (r.people || []).map(p => ({ name: String(p.name || "").replace(/\s*\([^()]*@[^()]*\)\s*$/, "").trim(), email: String(p.email || "").trim() })).filter(p => goodAddr(p.email));
+}
+async function addGroupTo(keys, name, l0) {
+  const group = await outlookGroup(name);
+  if (!group.length) throw new Error(`The "${name}" group is empty or has no email addresses.`);
+  const lists = Object.assign({}, emailLists()); let added = 0;
+  for (const key of keys) {
+    const l = keys.length === 1 && l0 ? l0 : emailList(key), people = l.people.slice();
+    for (const p of group) if (!people.some(q => q.email.toLowerCase() === p.email.toLowerCase())) { people.push(p); added++; }
+    lists[key] = { people, mode: l.mode };
+  }
+  return { lists, added, total: group.length };
+}
+async function emailAddGroup() {
+  const card = $(".emailcard"); if (!card) return;
+  const key = card.dataset.emailkey, name = ($("#emailGroup").value || "").trim();
+  if (!name) { toast("Type the name of the Outlook contact group."); return; }
+  toast(`Reading "${name}" from Outlook…`);
+  try {
+    const r = await addGroupTo([key], name, emailList(key));
+    S.emails = Object.assign({}, S.emails || {}, { lists: r.lists });
+    await S.db.doc("app/emails").set(S.emails);
+    toast(r.added ? `Added ${r.added} of the ${r.total} people in "${name}".` : `Everyone in "${name}" is already on this list.`);
+    renderTab();
+  } catch (e) { toast("Couldn't read the group from Outlook: " + e.message); }
+}
+// once: the "Customers- Weekly" Outlook group goes on the regular Panels and Posts lists
+let seedTried = false;
+async function seedEmailLists() {
+  if (seedTried || !canEmail() || !S.db || !S.emails || S.emails.seededWeekly || !window.mvp.outlookGroup) return;
+  seedTried = true;
+  try {
+    const r = await addGroupTo(["panels", "posts"], "Customers- Weekly");
+    S.emails = Object.assign({}, S.emails, { lists: r.lists, seededWeekly: true });
+    await S.db.doc("app/emails").set(S.emails);
+    toast(`Added the ${r.total} people in your Outlook "Customers- Weekly" group to the regular Panels and Posts email lists.`);
+    if (["panels", "posts"].includes(S.tab) && !S.editing) renderTab();
+  } catch (e) { console.warn("Weekly group not added:", e.message); }
 }
 async function emailListNow(btn) {
   if (!canEmail()) return;
-  const key = emailKey(), l = emailList(key);
-  if ($("#emailAddrs") && splitAddrs($("#emailAddrs").value).join() !== l.addrs.join()) await saveEmailList(key);
-  const saved = emailList(key), list = Object.assign({}, saved, { addrs: saved.addrs.filter(goodAddr) });
-  const skipped = saved.addrs.filter(a => !goodAddr(a));
+  const key = emailKey(), saved = emailList(key);
+  const list = { mode: saved.mode, addrs: saved.people.map(p => p.email).filter(goodAddr) };
+  const skipped = saved.people.map(p => p.email).filter(a => !goodAddr(a));
   if (skipped.length && !confirm(`${skipped.join(", ")} ${skipped.length > 1 ? "don't look like email addresses" : "doesn't look like an email address"} and will be left off.\n\nOpen the email anyway?`)) return;
-  if (!list.addrs.length) { toast("Add the email addresses for this list first (Email list, at the bottom)."); const t = $("#emailAddrs"); if (t) { t.scrollIntoView({ block: "center" }); t.focus(); } return; }
+  if (!list.addrs.length) { toast("Add the email addresses for this list first (Email list, at the bottom)."); const t = $("#emailNew"); if (t) { t.scrollIntoView({ block: "center" }); t.focus(); } return; }
   const ed = edInfo(S.ed) || {};
   if (ed.status === "draft" && !confirm("You're looking at the DRAFT prices. Customers don't have these yet.\n\nEmail the draft prices anyway?")) return;
   if (ed.status === "past" && !confirm("You're looking at an OLD edition. Email these old prices anyway?")) return;
@@ -1611,6 +1695,9 @@ function onAction(act, el) {
       if (!wasArmed) { S.confirm = act; renderTab(); const btn = document.querySelector(`[data-act="${CSS.escape(act)}"]`); if (btn) btn.focus(); return; }
       restoreBackup(p[0], el); return;
     }
+    case "emailRemove": emailEdit("remove", p[0]); return;
+    case "emailAdd": emailEdit("add"); return;
+    case "emailGroup": emailAddGroup(); return;
     case "emailList": { if (S.editing) { S.editing = false; render(); } emailListNow(el); return; }
     case "print": {
       if (S.editing) { S.editing = false; render(); }   // print the clean list, not the edit boxes
@@ -1846,7 +1933,7 @@ window.addEventListener("hashchange", route);
     const me = await user.me();
     $("#who").textContent = (me.name || "Signed in") + (S.canWrite ? "" : " · view only");
     S.myName = String(me.name || "").trim().split(/\s+/)[0] || "Someone";
-    db.doc("app/emails").onSnapshot(s => { S.emails = s.exists ? s.data() : {}; }, () => {});
+    db.doc("app/emails").onSnapshot(s => { S.emails = s.exists ? s.data() : {}; seedEmailLists(); }, () => {});
     db.collection("editing").onSnapshot(qs => { S.editingOthers = qs.docs.filter(d => d.id !== S.myId).map(d => d.data()); renderOthersEditing(); }, () => {});
     if (S.canWrite) $("#backupBtn").hidden = false;
   } else { $("#who").textContent = "Signed in"; }

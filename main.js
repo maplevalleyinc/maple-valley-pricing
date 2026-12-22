@@ -203,6 +203,46 @@ ipcMain.handle("mail:outlook", async (_e, m) => {
   catch (e) { return result; }
 });
 
+// Read the members of an Outlook contact group (e.g. "Customers- Weekly") from the Contacts folders on this PC
+ipcMain.handle("mail:outlookGroup", async (_e, name) => {
+  if (process.platform !== "win32") return { ok: false, error: "Outlook only works on Windows." };
+  const dir = path.join(app.getPath("temp"), "Maple Valley price lists");
+  fs.mkdirSync(dir, { recursive: true });
+  const stamp = Date.now(), job = path.join(dir, "group-" + stamp + ".json"), out = path.join(dir, "group-" + stamp + ".out.json"), ps1 = path.join(dir, "read-outlook-group.ps1");
+  fs.writeFileSync(job, JSON.stringify({ name: String(name || ""), out }), "utf8");
+  fs.writeFileSync(ps1, [
+    "param([string]$j)",
+    "$ErrorActionPreference = 'Stop'",
+    "$d = Get-Content -Raw -Encoding UTF8 -LiteralPath $j | ConvertFrom-Json",
+    "$o = New-Object -ComObject Outlook.Application",
+    "$ns = $o.GetNamespace('MAPI')",
+    "function Find-Group($folder) {",
+    "  foreach ($it in $folder.Items) { if ($it.Class -eq 69 -and $it.DLName -eq $d.name) { return $it } }",
+    "  foreach ($sub in $folder.Folders) { $g = Find-Group $sub; if ($g) { return $g } }",
+    "  return $null",
+    "}",
+    "$g = Find-Group ($ns.GetDefaultFolder(10))",
+    "if (-not $g) { throw ('No contact group called ' + $d.name) }",
+    "$people = @()",
+    "for ($i = 1; $i -le $g.MemberCount; $i++) {",
+    "  $m = $g.GetMember($i); $a = [string]$m.Address",
+    "  try { if ($m.AddressEntry.Type -eq 'EX') { $a = [string]$m.AddressEntry.GetExchangeUser().PrimarySmtpAddress } } catch {}",
+    "  $people += [pscustomobject]@{ name = [string]$m.Name; email = $a }",
+    "}",
+    "ConvertTo-Json -InputObject @($people) -Compress | Out-File -Encoding utf8 -LiteralPath $d.out",
+  ].join("\r\n"), "utf8");
+  const result = await new Promise(resolve => {
+    const { execFile } = require("child_process");
+    execFile("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-STA", "-File", ps1, "-j", job], { windowsHide: true, timeout: 90000 }, (err, _o, stderr) => {
+      if (err) return resolve({ ok: false, error: String(stderr || err.message).trim().split("\n")[0].slice(0, 200) });
+      try { let people = JSON.parse(fs.readFileSync(out, "utf8").replace(/^\uFEFF/, "")); if (!Array.isArray(people)) people = [people]; resolve({ ok: true, people }); }
+      catch (e) { resolve({ ok: false, error: "Couldn't read the group." }); }
+    });
+  });
+  for (const f of [job, out]) { try { fs.unlinkSync(f); } catch (e) {} }
+  return result;
+});
+
 ipcMain.handle("file:save", async (_e, name, bytes) => {
   const ext = path.extname(name).slice(1).toLowerCase();
   const r = await dialog.showSaveDialog(mainWin, { defaultPath: path.join(app.getPath("documents"), name),
