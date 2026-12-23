@@ -1920,6 +1920,34 @@ async function fillPanelSizes() {
     if (logs.length) { try { await addLog(logs.map(t => (e.status === "draft" ? `${e.label || edLabel(e.id)} draft: ` : "") + t)); } catch (err) {} }
   }
   try { await matchPanelSizes(); } catch (err) {}
+  try { await lbbCleanup(); } catch (err) { console.warn("LBB clean-up skipped:", err && err.message); }
+}
+// once (Dec 23 2026, asked for by Sam): dental molding is no longer made (LBB, and Sandridge's row priced from it),
+// and LBB's Sonoma Chair Back is machining only, so it becomes one line in Notes instead of a price per wood
+async function lbbCleanup() {
+  const flag = S.db.doc("app/once"), fs = await flag.get(), done = fs.exists ? fs.data() : {};
+  if (done.lbbCleanup) return;
+  const logs = [];
+  for (const e of edIndex().list.filter(x => x.status !== "past")) for (const key of ["lbb", "sandridge"]) {
+    const ref = S.db.doc(P("customers/" + key, e.id)), snap = await ref.get(); if (!snap.exists) continue;
+    const c = clone(snap.data()), pre = e.status === "draft" ? `${e.label || edLabel(e.id)} draft: ` : "", mine = [];
+    c.sections = (c.sections || []).filter(sec => {
+      const before = sec.rows.length;
+      sec.rows = sec.rows.filter(r => {
+        if (/^dental molding/i.test(r.part || "")) { mine.push(`${pre}${c.name}: deleted ${r.part}`); return false; }
+        if (key === "lbb" && sec.kind === "fixed" && r.id === "r43" && /^sonoma chair back$/i.test(r.part || "")) {
+          const line = `${r.code ? r.code + " " : ""}${r.part}, machining only: $${Number(r.price).toFixed(2)}`;
+          if (!/sonoma chair\s*back/i.test(c.notes || "")) c.notes = [c.notes, line].filter(Boolean).join("\n");
+          mine.push(`${pre}${c.name}: moved ${r.part} to Notes`); return false;
+        }
+        return true;
+      });
+      return sec.rows.length || !before;      // drop a section only if this emptied it
+    });
+    if (mine.length) { await ref.set(Object.assign(c, { updatedBy: S.myId, updatedAt: new Date().toISOString() })); logs.push(...mine); }
+  }
+  await flag.set(Object.assign({}, done, { lbbCleanup: new Date().toISOString() }));
+  if (logs.length) await addLog(logs);
 }
 
 // ---------- panel sizes are the same in every edition (current, draft, later ones; past ones are left alone) ----------
