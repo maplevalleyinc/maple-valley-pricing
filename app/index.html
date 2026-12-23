@@ -904,7 +904,7 @@ function postsBlocks() {
   out.push({ t: "p", small: true, lines: [`Price per inch of finished length. Effective ${eff}.`] });
   const frac = t => { const m = /^([\d.]+)"/.exec(t); if (!m) return t; const v = +m[1], w = Math.floor(v), f = Math.round((v - w) * 4);
     return (w ? String(w) : "") + (f ? (w ? " " : "") + ["", "1/4", "1/2", "3/4"][f] : ""); };
-  const table = { t: "table", head: [], body: [], color: "0 0.69 0.94", plainFirst: true };
+  const table = { t: "table", head: [], body: [], color: "0 0.69 0.94" };
   main.querySelectorAll("table").forEach((tb, ti) => {
     if (ti === 0) table.head = [[...tb.querySelectorAll("thead th")].map((th, i) => {
       const words = [...th.childNodes].filter(n => n.nodeName !== "SMALL").map(n => n.textContent).join(" ").trim().split(/\s+/);
