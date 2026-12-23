@@ -144,6 +144,7 @@ function buildMenu() {
       { label: "Reload", accelerator: "F5", click: () => { if (store) store.flush(); mainWin && mainWin.reload(); } },
       { role: "quit", label: "Close" },
     ] },
+    { label: "Edit", submenu: [{ role: "undo", label: "Undo" }, { role: "redo", label: "Redo" }, { type: "separator" }, { role: "cut", label: "Cut" }, { role: "copy", label: "Copy" }, { role: "paste", label: "Paste" }, { role: "selectAll", label: "Select all" }] },
     { label: "View", submenu: [{ role: "zoomIn", label: "Bigger" }, { role: "zoomOut", label: "Smaller" }, { role: "resetZoom", label: "Normal size" }, { type: "separator" }, { role: "togglefullscreen" }, { role: "toggleDevTools", visible: false }] },
     { label: "Help", submenu: [{ label: "Check for updates…", click: () => updater.check(true) }, { label: "Claude can read the prices…", click: claudeMenu }, { label: "About Maple Valley Pricing", click: () => dialog.showMessageBox(mainWin, { type: "info", title: "Maple Valley Pricing",
       message: `Maple Valley Pricing ${app.getVersion()}`, detail: `Signed in as ${cfg ? cfg.name : "—"}.\nPrice book: ${cfg ? path.join(cfg.folder, DATA_DIR_NAME, FILE) : "—"}` }) }] },
@@ -341,3 +342,20 @@ app.on("before-quit", () => {
   store.close();
 });
 app.on("window-all-closed", () => app.quit());
+
+// Right-click menu for text boxes (Cut, Copy, Paste…) and for selected text: Electron has none built in
+app.on("web-contents-created", (_e, wc) => {
+  wc.on("context-menu", (_ev, p) => {
+    const items = [];
+    for (const s of (p.dictionarySuggestions || []).slice(0, 4)) items.push({ label: s, click: () => wc.replaceMisspelling(s) });
+    if (items.length) items.push({ type: "separator" });
+    if (p.isEditable) {
+      items.push({ role: "undo", label: "Undo", enabled: p.editFlags.canUndo }, { role: "redo", label: "Redo", enabled: p.editFlags.canRedo }, { type: "separator" },
+        { role: "cut", label: "Cut", enabled: p.editFlags.canCut }, { role: "copy", label: "Copy", enabled: p.editFlags.canCopy },
+        { role: "paste", label: "Paste", enabled: p.editFlags.canPaste }, { type: "separator" }, { role: "selectAll", label: "Select all" });
+    } else if (p.selectionText && p.selectionText.trim()) {
+      items.push({ role: "copy", label: "Copy" }, { role: "selectAll", label: "Select all" });
+    }
+    if (items.length) Menu.buildFromTemplate(items).popup({ window: BrowserWindow.fromWebContents(wc) || undefined });
+  });
+});
