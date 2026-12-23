@@ -1141,8 +1141,9 @@ const EMAIL_FROM = "sales@maplevalleyinc.ca";
 // Everyone gets the Email button; only Sam's computer keeps email lists (on others, Outlook opens with no one filled in)
 const canEmail = () => !!(window.mvp && window.mvp.outlook);
 const hasEmailLists = () => canEmail() && (S.myId === "sam" || /^sam\b/i.test(S.myName || ""));
-// Regular Panels and Posts share one list and go out together; small orders lists stay separate per tab
-const emailKey = () => S.tab === "panels" || S.tab === "posts" ? (S.mode[S.tab] === "small" ? S.tab + ":small" : "panelsposts") : S.tab;
+// Regular Panels and Posts share one list and go out together. Small orders Panels and Posts also go out together,
+// but have no list: Outlook opens with no one filled in and the address is typed there
+const emailKey = () => S.tab === "panels" || S.tab === "posts" ? (S.mode[S.tab] === "small" ? "panelsposts:small" : "panelsposts") : S.tab;
 const emailLists = () => (S.emails && S.emails.lists) || {};
 // an entry is { name, email }; older saves were plain address strings
 const normPeople = l => (l.people || l.addrs || []).map(x => typeof x === "string" ? { name: "", email: x } : { name: x.name || "", email: x.email || "" });
@@ -1159,9 +1160,9 @@ const emailList = key => {
 const splitAddrs = t => String(t || "").split(/[\s,;]+/).map(a => a.trim()).filter(Boolean);
 const goodAddr = a => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a);
 function emailCard() {
-  if (!hasEmailLists() || S.editing) return "";
+  if (!hasEmailLists() || S.editing || emailKey() === "panelsposts:small") return "";
   const key = emailKey(), l = emailList(key);
-  const where = key === "panelsposts" ? "the regular Panels <strong>and</strong> Posts price lists" : S.tab === "panels" || S.tab === "posts" ? "the small orders " + S.tab + " list" : "this list";
+  const where = key === "panelsposts" ? "the regular Panels <strong>and</strong> Posts price lists" : "this list";
   // other pages suggest people from the regular Panels/Posts list as you type
   const pool = key === "panelsposts" ? [] : emailList("panelsposts").people.filter(p => goodAddr(p.email) && !l.people.some(q => q.email.toLowerCase() === p.email.toLowerCase()));
   const suggest = pool.length ? `<datalist id="emailSuggest">${pool.map(p => `<option value="${esc(p.email)}">${esc(p.name || p.email)}</option>`).join("")}</datalist>` : "";
@@ -1258,7 +1259,8 @@ async function seedEmailLists() {
 }
 async function emailListNow(btn) {
   if (!canEmail()) return;
-  const key = emailKey(), lists = hasEmailLists(), saved = lists ? emailList(key) : { people: [], mode: "cc" };
+  const key = emailKey(), small = key === "panelsposts:small", both = small || key === "panelsposts";
+  const lists = hasEmailLists() && !small, saved = lists ? emailList(key) : { people: [], mode: "cc" };
   const list = { mode: saved.mode, addrs: saved.people.map(p => p.email).filter(goodAddr) };
   const skipped = saved.people.map(p => p.email).filter(a => !goodAddr(a));
   if (lists && skipped.length && !confirm(`${skipped.join(", ")} ${skipped.length > 1 ? "don't look like email addresses" : "doesn't look like an email address"} and will be left off.\n\nOpen the email anyway?`)) return;
@@ -1268,16 +1270,16 @@ async function emailListNow(btn) {
   if (ed.status === "past" && !confirm("You're looking at an OLD edition. Email these old prices anyway?")) return;
   let pdfs = [];
   try {
-    if (key === "panelsposts") {                 // both regular lists, made exactly as Print makes them
+    if (both) {                 // Panels and Posts, both regular or both small orders, made exactly as Print makes them
       const keep = { tab: S.tab, panels: S.mode.panels, posts: S.mode.posts };
       try {
-        for (const t of ["panels", "posts"]) { S.tab = t; S.mode[t] = "regular"; renderTab(); pdfs.push(makeListPdf()); }
+        for (const t of ["panels", "posts"]) { S.tab = t; S.mode[t] = small ? "small" : "regular"; renderTab(); pdfs.push(makeListPdf()); }
       } finally { S.tab = keep.tab; S.mode.panels = keep.panels; S.mode.posts = keep.posts; renderTab(); }
     } else pdfs = [makeListPdf()];
   } catch (e) { console.error(e); toast("Couldn't make the PDF for this list."); return; }
   const eff = S.data.settings.effective;
-  const subject = key === "panelsposts" ? `Maple Valley Inc - Panel and Post Prices - effective ${eff}` : `Maple Valley Inc - ${pdfs[0].title} - effective ${eff}`;
-  const body = `Hi,\n\nAttached ${pdfs.length > 1 ? "are our panel and post price lists" : "is our price list"}, effective ${eff}.\n\nThank you,`;
+  const subject = both ? `Maple Valley Inc - ${small ? "Small Orders " : ""}Panel and Post Prices - effective ${eff}` : `Maple Valley Inc - ${pdfs[0].title} - effective ${eff}`;
+  const body = `Hi,\n\nAttached ${pdfs.length > 1 ? `are our ${small ? "small orders " : ""}panel and post price lists` : "is our price list"}, effective ${eff}.\n\nThank you,`;
   if (btn) btn.disabled = true;
   toast("Opening Outlook…");
   try {
