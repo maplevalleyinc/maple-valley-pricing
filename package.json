@@ -25,6 +25,8 @@
    "build/icon.png",
    "package.json",
    "updater.js",
+   "update-key.html",
+   "update-key-preload.js",
    "mcp.js",
    "mcp-render.js",
    "claude-connect.js"

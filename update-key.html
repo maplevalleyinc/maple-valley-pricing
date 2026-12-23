@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Update key</title>
+<style>
+  :root { --bg: #f3f5f1; --ink: #1b221d; --muted: #5a665d; --line: #b9c5bd; --accent: #2c6a43; --field: #fff; --bad: #b03a26; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #181c24; --ink: #e8ebe9; --muted: #a3ada6; --line: #46505a; --accent: #3c8a59; --field: #222833; --bad: #ff9a86; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 22px 24px; background: var(--bg); color: var(--ink); font: 14px/1.5 "Segoe UI", system-ui, sans-serif; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p { margin: 0 0 14px; color: var(--muted); }
+  label { display: block; font-weight: 600; margin-bottom: 4px; }
+  input { font: inherit; width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--field); color: var(--ink); }
+  button { font: inherit; font-weight: 600; margin-top: 12px; padding: 8px 18px; border: 0; border-radius: 6px; background: var(--accent); color: #fff; cursor: pointer; }
+  button:disabled { opacity: .6; cursor: default; }
+  #msg { min-height: 42px; margin: 12px 0 0; font-weight: 600; color: var(--ink); }
+  #msg.bad { color: var(--bad); }
+  #about { margin: 8px 0 0; font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>Update key</h1>
+<p id="intro">New versions come through our own update service, which needs this key. Enter it once in each program, on each computer.</p>
+<form id="f">
+  <label for="k">Update key</label>
+  <input id="k" type="password" autocomplete="off" spellcheck="false" autofocus>
+  <button id="go">Save and test</button>
+</form>
+<p id="msg" role="status"></p>
+<p id="about"></p>
+<script>
+  const $ = id => document.getElementById(id);
+  const say = (text, bad) => { $("msg").textContent = text; $("msg").className = bad ? "bad" : ""; };
+  const via = { service: "It came through the update service.", github: "It came from the public GitHub page." };
+  updateKey.info().then(i => {
+    if (i.error) return say(i.error, true);
+    $("about").textContent = `This computer has ${i.title} ${i.version}. ${via[i.via] || ""}`;
+    if (i.hasKey) { say("This computer already has a key."); $("k").placeholder = "Type a new key to replace it"; }
+  });
+  $("f").onsubmit = async e => {
+    e.preventDefault();
+    $("go").disabled = true; say("Testing the key…");
+    const r = await updateKey.save($("k").value).catch(() => ({ error: "Something went wrong. Try again." }));
+    $("go").disabled = false;
+    if (r.error) return say(r.error, true);
+    $("k").value = "";
+    say(`The key works and is saved. The newest version is ${r.newest}.`);
+  };
+</script>
+</body>
+</html>

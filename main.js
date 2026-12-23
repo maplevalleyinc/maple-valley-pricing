@@ -15,7 +15,7 @@ if (!app.requestSingleInstanceLock()) { app.quit(); }
 const CONFIG = () => path.join(app.getPath("userData"), "config.json");
 const LAST_GOOD = () => path.join(app.getPath("userData"), "last-good-pricebook.json");
 let cfg = null, store = null, mainWin = null, setupWin = null, setupNote = "";
-const updater = createUpdater({ repo: "maplevalleyinc/maple-valley-pricing", onStatus: s => { if (mainWin && !mainWin.isDestroyed()) mainWin.webContents.send("update:status", s); } });
+const updater = createUpdater({ repo: "maplevalleyinc/maple-valley-pricing", program: "price-lists", title: "Price Lists", onStatus: s => { if (mainWin && !mainWin.isDestroyed()) mainWin.webContents.send("update:status", s); } });
 
 const isDir = p => { try { return fs.statSync(p).isDirectory(); } catch (e) { return false; } };
 const inside = (p, root) => { const r = path.relative(path.resolve(root), path.resolve(p)); return r === "" || (!r.startsWith("..") && !path.isAbsolute(r)); };
@@ -146,7 +146,7 @@ function buildMenu() {
     ] },
     { label: "Edit", submenu: [{ role: "undo", label: "Undo" }, { role: "redo", label: "Redo" }, { type: "separator" }, { role: "cut", label: "Cut" }, { role: "copy", label: "Copy" }, { role: "paste", label: "Paste" }, { role: "selectAll", label: "Select all" }] },
     { label: "View", submenu: [{ role: "zoomIn", label: "Bigger" }, { role: "zoomOut", label: "Smaller" }, { role: "resetZoom", label: "Normal size" }, { type: "separator" }, { role: "togglefullscreen" }, { role: "toggleDevTools", visible: false }] },
-    { label: "Help", submenu: [{ label: "Check for updates…", click: () => updater.check(true) }, { label: "Claude can read the prices…", click: claudeMenu }, { label: "About Price Lists", click: () => dialog.showMessageBox(mainWin, { type: "info", title: "Price Lists",
+    { label: "Help", submenu: [{ label: "Check for updates…", click: () => updater.check(true) }, { label: "Update key…", click: () => updater.openKeyWindow(mainWin) }, { label: "Claude can read the prices…", click: claudeMenu }, { label: "About Price Lists", click: () => dialog.showMessageBox(mainWin, { type: "info", title: "Price Lists",
       message: `Price Lists ${app.getVersion()}`, detail: `Signed in as ${cfg ? cfg.name : "—"}.\nPrice book: ${cfg ? path.join(cfg.folder, DATA_DIR_NAME, FILE) : "—"}` }) }] },
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(tpl));
