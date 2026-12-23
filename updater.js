@@ -9,7 +9,7 @@ const path = require("path");
 const os = require("os");
 const { spawn } = require("child_process");
 
-const SERVICE = "";              // the update service's address, https://program-updates.<account>.workers.dev
+const SERVICE = "https://program-updates.sales-d14.workers.dev";    // the update service at Cloudflare (it says nothing without the key)
 const PUBLIC_FALLBACK = true;    // also look on the public GitHub page. Turn off once every computer has its key
 
 const newer = (a, b) => {           // is version a newer than b?
@@ -105,7 +105,10 @@ function createUpdater({ repo, program, title, onStatus, service = SERVICE, fall
     setTimeout(() => app.quit(), 200);
     return true;
   }
-  function start() {
+  // window: gives the program's main window, or null while it isn't open
+  function start(window = () => null) {
+    // Like Keel, ask for the key when the program opens, until there is one
+    setTimeout(() => { if (service && !readKey() && window()) openKeyWindow(window()); }, 3000);
     setTimeout(() => check(false), 15000);
     setInterval(() => check(false), 4 * 60 * 60 * 1000);
   }

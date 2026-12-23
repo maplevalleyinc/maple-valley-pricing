@@ -346,7 +346,7 @@ ipcMain.handle("setup:finish", (_e, choice) => {
 });
 
 app.on("second-instance", () => { const w = mainWin || setupWin; if (w) { if (w.isMinimized()) w.restore(); w.focus(); } });
-app.whenReady().then(() => { startMain(); updater.start(); });
+app.whenReady().then(() => { startMain(); updater.start(() => mainWin); });
 app.on("before-quit", () => {
   if (!store) return;
   // take down this computer's "is editing" note so the other computer stops showing it
