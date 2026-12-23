@@ -2,6 +2,7 @@ const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("mvp", {
   load: () => ipcRenderer.invoke("store:load"),
+  company: () => ipcRenderer.invoke("company:get"),
   outlook: mail => ipcRenderer.invoke("mail:outlook", mail),
   outlookGroup: name => ipcRenderer.invoke("mail:outlookGroup", name),
   setDoc: (path, data) => ipcRenderer.invoke("store:set", path, data),

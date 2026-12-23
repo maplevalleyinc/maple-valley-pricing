@@ -30,7 +30,7 @@ ResEdit.Resource.IconGroupEntry.replaceIconsForResource(res.entries, groups.leng
 const vi = ResEdit.Resource.VersionInfo.fromEntries(res.entries)[0];
 const [a, b, c] = version.split(".").map(Number);
 vi.setFileVersion(a, b, c, 0, 1033); vi.setProductVersion(a, b, c, 0, 1033);
-vi.setStringValues({ lang: 1033, codepage: 1200 }, { FileDescription: name, ProductName: name, CompanyName: pkg.author || name, LegalCopyright: pkg.author || name, OriginalFilename: name + ".exe", InternalName: name });
+vi.setStringValues({ lang: 1033, codepage: 1200 }, { FileDescription: pkg.title || name, ProductName: pkg.title || name, CompanyName: pkg.author || name, LegalCopyright: pkg.author || name, OriginalFilename: name + ".exe", InternalName: name });
 vi.outputToResourceEntries(res.entries);
 res.outputResource(e);
 fs.writeFileSync(exe, Buffer.from(e.generate()));

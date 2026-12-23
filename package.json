@@ -1,7 +1,7 @@
 {
  "name": "maple-valley-pricing",
  "productName": "Maple Valley Pricing",
- "version": "1.3.10",
+ "version": "1.4.0",
  "description": "Maple Valley Inc price lists, saved in Dropbox",
  "author": "Maple Valley Inc",
  "main": "main.js",
@@ -48,5 +48,6 @@
   "asarUnpack": [
    "mcp.js"
   ]
- }
+ },
+ "title": "Price Lists"
 }

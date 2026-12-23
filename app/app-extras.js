@@ -12,7 +12,7 @@ window.addEventListener("mvp-status", e => {
 
 // "A new version is ready" card, bottom left
 window.mvp.onUpdate(s => {
-  if (s.state === "none") { toast(`Maple Valley Pricing is up to date (version ${s.version}).`); return; }
+  if (s.state === "none") { toast(`Price Lists is up to date (version ${s.version}).`); return; }
   if (s.state === "error") { toast("Couldn't check for updates: " + (s.message || "")); return; }
   if (s.state === "downloading") { toast(`Downloading version ${s.version}…`); return; }
   if (s.state !== "ready" || document.getElementById("upd")) return;

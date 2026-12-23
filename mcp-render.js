@@ -22,7 +22,7 @@ module.exports = function render() {
   // the price book, read only
   let cfg = null, book = null, source = null;
   try { cfg = JSON.parse(fs.readFileSync(path.join(realData, "config.json"), "utf8")); } catch (e) {}
-  if (!cfg || !cfg.folder) return finish({ error: "Maple Valley Pricing isn't set up on this computer yet. Open the program once and pick the 2Pricelists folder." });
+  if (!cfg || !cfg.folder) return finish({ error: "Price Lists isn't set up on this computer yet. Open the program once and pick the 2Pricelists folder." });
   const file = path.join(cfg.folder, DATA_DIR_NAME, FILE);
   try { book = JSON.parse(fs.readFileSync(file, "utf8")); if (!validBook(book)) book = null; else source = file; } catch (e) { book = null; }
   if (!book) {

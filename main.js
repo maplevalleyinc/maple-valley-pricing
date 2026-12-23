@@ -66,7 +66,7 @@ function checkFolder(folder) {
 function openSetup(note) {
   setupNote = note || "";
   if (setupWin) { setupWin.focus(); return; }
-  setupWin = new BrowserWindow({ width: 640, height: 640, resizable: true, title: "Set up Maple Valley Pricing", icon: path.join(__dirname, "build", "icon.png"),
+  setupWin = new BrowserWindow({ width: 640, height: 640, resizable: true, title: "Set up Price Lists", icon: path.join(__dirname, "build", "icon.png"),
     autoHideMenuBar: true, webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: true } });
   setupWin.loadFile(path.join(__dirname, "app", "setup.html"));
   const w = setupWin;
@@ -81,7 +81,7 @@ function startMain() {
   let warn = null;
   try { warn = store.open(); }
   catch (e) { store = null; return openSetup("There's no price book in that folder yet. Choose where to start it from."); }
-  mainWin = new BrowserWindow({ width: 1360, height: 900, show: false, title: "Maple Valley Pricing", icon: path.join(__dirname, "build", "icon.png"),
+  mainWin = new BrowserWindow({ width: 1360, height: 900, show: false, title: "Price Lists", icon: path.join(__dirname, "build", "icon.png"),
     webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: true } });
   mainWin.maximize(); mainWin.show();
   mainWin.loadFile(path.join(__dirname, "app", "index.html"));
@@ -146,8 +146,8 @@ function buildMenu() {
     ] },
     { label: "Edit", submenu: [{ role: "undo", label: "Undo" }, { role: "redo", label: "Redo" }, { type: "separator" }, { role: "cut", label: "Cut" }, { role: "copy", label: "Copy" }, { role: "paste", label: "Paste" }, { role: "selectAll", label: "Select all" }] },
     { label: "View", submenu: [{ role: "zoomIn", label: "Bigger" }, { role: "zoomOut", label: "Smaller" }, { role: "resetZoom", label: "Normal size" }, { type: "separator" }, { role: "togglefullscreen" }, { role: "toggleDevTools", visible: false }] },
-    { label: "Help", submenu: [{ label: "Check for updates…", click: () => updater.check(true) }, { label: "Claude can read the prices…", click: claudeMenu }, { label: "About Maple Valley Pricing", click: () => dialog.showMessageBox(mainWin, { type: "info", title: "Maple Valley Pricing",
-      message: `Maple Valley Pricing ${app.getVersion()}`, detail: `Signed in as ${cfg ? cfg.name : "—"}.\nPrice book: ${cfg ? path.join(cfg.folder, DATA_DIR_NAME, FILE) : "—"}` }) }] },
+    { label: "Help", submenu: [{ label: "Check for updates…", click: () => updater.check(true) }, { label: "Claude can read the prices…", click: claudeMenu }, { label: "About Price Lists", click: () => dialog.showMessageBox(mainWin, { type: "info", title: "Price Lists",
+      message: `Price Lists ${app.getVersion()}`, detail: `Signed in as ${cfg ? cfg.name : "—"}.\nPrice book: ${cfg ? path.join(cfg.folder, DATA_DIR_NAME, FILE) : "—"}` }) }] },
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(tpl));
 }
@@ -160,6 +160,19 @@ ipcMain.handle("backup:get", (_e, p) => store ? store.getBackup(String(p)) : nul
 ipcMain.handle("backup:set", (_e, p, data) => { if (store) store.setBackup(String(p), data); return true; });
 
 // Save a PDF or backup file: ask where, then open PDFs so they can be printed
+// This person's company (name, phone, email) for the top of their printed lists, from company-headers.json in Dropbox
+ipcMain.handle("company:get", () => {
+  if (!cfg) return null;
+  const keep = path.join(app.getPath("userData"), "company.json"), first = String(cfg.name || "").trim().split(/\s+/)[0].toLowerCase();
+  try {
+    const all = JSON.parse(fs.readFileSync(path.join(cfg.folder, DATA_DIR_NAME, "company-headers.json"), "utf8").replace(/^\uFEFF/, ""));
+    const c = all[cfg.id] || all[first];
+    if (c && c.name) { try { fs.writeFileSync(keep, JSON.stringify({ first, c })); } catch (e) {} return c; }
+  } catch (e) {}
+  try { const k = JSON.parse(fs.readFileSync(keep, "utf8")); if (k.first === first) return k.c; } catch (e) {}
+  return null;
+});
+
 // Email: write the list's PDF to a temp folder, then have Outlook (the program on this PC) open a new email
 // with it attached. Nothing is sent: the person checks it and presses Send.
 ipcMain.handle("mail:outlook", async (_e, m) => {
@@ -317,8 +330,8 @@ ipcMain.handle("setup:finish", (_e, choice) => {
     fs.mkdirSync(dataDir, { recursive: true });
     fs.writeFileSync(path.join(dataDir, FILE), JSON.stringify(book));
     fs.writeFileSync(path.join(dataDir, "READ ME - do not edit.txt"),
-      "This folder holds the Maple Valley Pricing price book that the Windows app uses on each computer.\r\n\r\n" +
-      "Please don't open, move or change these files. Make price changes in the Maple Valley Pricing app.\r\n" +
+      "This folder holds the price book that the Price Lists program uses on each computer.\r\n\r\n" +
+      "Please don't open, move or change these files. Make price changes in the Price Lists program.\r\n" +
       "If the price file is ever changed or damaged outside the app, the app puts back its last good copy and keeps the changed file in \"Broken copies\".\r\n" +
       "Earlier versions of the whole price book are under Backups in the app (Costs tab), and Dropbox also keeps file history.\r\n");
   }

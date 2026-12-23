@@ -22,7 +22,7 @@ const CACHE_DIR = path.join(os.tmpdir(), "Maple Valley Pricing - Claude reader")
 function priceFile() {
   let cfg = null;
   try { cfg = JSON.parse(fs.readFileSync(path.join(USERDATA, "config.json"), "utf8")); } catch (e) {}
-  if (!cfg || !cfg.folder) throw new Error("Maple Valley Pricing isn't set up on this computer yet. Open the program once and pick the 2Pricelists folder.");
+  if (!cfg || !cfg.folder) throw new Error("Price Lists isn't set up on this computer yet. Open the program once and pick the 2Pricelists folder.");
   return path.join(cfg.folder, DATA_DIR_NAME, FILE);
 }
 function readBook() { return JSON.parse(fs.readFileSync(priceFile(), "utf8")); }
@@ -89,7 +89,7 @@ const TOOLS = [
   {
     name: "get_price_list",
     title: "Get a price list",
-    description: "Read-only. Returns one price list exactly as the Maple Valley Pricing program works it out and shows it: Costs, Panels, Posts, or a customer's list (e.g. \"Nithcraft Mfg\", \"Pinebush\"). Customer lists include the customer's notes. Use \"all\" to get every list at once.",
+    description: "Read-only. Returns one price list exactly as the Price Lists program works it out and shows it: Costs, Panels, Posts, or a customer's list (e.g. \"Nithcraft Mfg\", \"Pinebush\"). Customer lists include the customer's notes. Use \"all\" to get every list at once.",
     inputSchema: { type: "object", properties: { list: { type: "string", description: 'The list name, e.g. "Panels", "Posts", "Costs", "Nithcraft Mfg", or "all".' }, edition: EDITION }, required: ["list"] },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
@@ -116,7 +116,7 @@ async function callTool(name, a) {
   if (r.error) throw new Error(r.error + (r.editions ? " Editions: " + r.editions.map(e => `${e.label} (${e.status})`).join(", ") + "." : ""));
   if (name === "price_lists_overview") {
     return header(r) + "\n\nLists:\n" + r.lists.map(l => `- ${l.name}${l.customer ? " (customer list)" : ""}`).join("\n")
-      + "\n\nThese prices are read-only here. Prices are only changed in the Maple Valley Pricing program.";
+      + "\n\nThese prices are read-only here. Prices are only changed in the Price Lists program.";
   }
   if (name === "get_price_list") {
     const want = String(a.list || "").trim();
@@ -139,8 +139,8 @@ async function handle(m) {
       return reply({
         protocolVersion: (m.params && m.params.protocolVersion) || "2025-06-18",
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: "maple-valley-pricing", title: "Maple Valley Pricing", version: VERSION },
-        instructions: "Read-only access to Maple Valley Inc's price lists, worked out by the Maple Valley Pricing program from its price file in Dropbox. "
+        serverInfo: { name: "maple-valley-pricing", title: "Price Lists", version: VERSION },
+        instructions: "Read-only access to Maple Valley Inc's price lists, worked out by the Price Lists program from its price file in Dropbox. "
           + "Quote from the current edition unless the user asks about the draft. Never edit the price file in Dropbox; prices are only changed in the program.",
       });
     case "ping": return reply({});

@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>All Pricelists</title>
+<title>Price Lists</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob: data:">
 <link rel="stylesheet" href="fonts.css">
@@ -202,7 +202,7 @@ body.editing .edit-only { display: revert; }
 <header class="top">
   <div class="wrap">
     <div class="bar">
-      <div class="brand">Maple Valley Pricing<small id="effective"></small></div>
+      <div class="brand">Price Lists<small id="effective"></small></div>
       <select id="edsel" data-act="pickEd" aria-label="Price list edition" hidden></select>
       <div class="status"><span class="pill warn" id="othersEditing" hidden></span><span class="pill" id="who"></span><span class="pill" id="sync">Loading prices…</span><span id="editSlot"></span><button id="backupBtn" data-act="backup" hidden title="Save a copy of every list now">Back up</button></div>
     </div>
@@ -895,7 +895,17 @@ function stackName(label) {
   const w = String(label || "").trim().split(/\s+/);
   return w.length < 2 ? `<span class="w2">${esc(w[0] || "")}</span>` : `<span class="w1">${esc(w.slice(0, -1).join(" "))}</span> <span class="w2">${esc(w[w.length - 1])}</span>`;
 }
-const BIZ = { name: "Maple Valley Inc", phone: "519-923-6980", email: "sales@maplevalleyinc.ca" };
+const MAPLE_VALLEY = { name: "Maple Valley Inc", phone: "519-923-6980", email: "sales@maplevalleyinc.ca" };
+let BIZ = MAPLE_VALLEY;
+// Whose name goes on printed and emailed lists: Sam's computer uses Maple Valley Inc; anyone else uses their own company,
+// kept in company-headers.json next to the price book in Dropbox. Never falls back to Maple Valley for someone else.
+async function loadCompany() {
+  if (S.myId === "sam" || /^sam\b/i.test(S.myName || "") || !(window.mvp && window.mvp.company)) { BIZ = MAPLE_VALLEY; return true; }
+  let c = null; try { c = await window.mvp.company(); } catch (e) {}
+  if (!c || !c.name) { toast("Your company name for the top of the list wasn't found in Dropbox yet. Check that Dropbox is running, then try again."); return false; }
+  BIZ = { name: c.name, phone: c.phone || "", email: c.email || "" };
+  return true;
+}
 // Posts print like the shop's own post sheet: one table, sizes as fractions, hollow posts as bands
 function postsBlocks() {
   const main = $("#main"), out = [];
@@ -1115,6 +1125,7 @@ function makeListPdf() {
   return { title, filename, bytes };
 }
 async function printList(btn) {
+  if (!(await loadCompany())) return;
   let dl = null;
   try { dl = await claude.use("downloads"); } catch (e) {}
   let bytes, filename;
@@ -1258,7 +1269,7 @@ async function seedEmailLists() {
   } catch (e) { console.warn("Weekly group not added:", e.message); }
 }
 async function emailListNow(btn) {
-  if (!canEmail()) return;
+  if (!canEmail() || !(await loadCompany())) return;
   const key = emailKey(), small = key === "panelsposts:small", both = small || key === "panelsposts";
   const lists = hasEmailLists() && !small, saved = lists ? emailList(key) : { people: [], mode: "cc" };
   const list = { mode: saved.mode, addrs: saved.people.map(p => p.email).filter(goodAddr) };
@@ -1278,7 +1289,7 @@ async function emailListNow(btn) {
     } else pdfs = [makeListPdf()];
   } catch (e) { console.error(e); toast("Couldn't make the PDF for this list."); return; }
   const eff = S.data.settings.effective;
-  const subject = both ? `Maple Valley Inc - ${small ? "Small Orders " : ""}Panel and Post Prices - effective ${eff}` : `Maple Valley Inc - ${pdfs[0].title} - effective ${eff}`;
+  const subject = both ? `${BIZ.name} - ${small ? "Small Orders " : ""}Panel and Post Prices - effective ${eff}` : `${BIZ.name} - ${pdfs[0].title} - effective ${eff}`;
   const body = `Hi,\n\nAttached ${pdfs.length > 1 ? `are our ${small ? "small orders " : ""}panel and post price lists` : "is our price list"}, effective ${eff}.\n\nThank you,`;
   if (btn) btn.disabled = true;
   toast("Opening Outlook…");
