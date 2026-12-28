@@ -124,6 +124,7 @@ function createUpdater({ repo, program, title, onStatus, service = SERVICE, fall
     if (!safeStorage.isEncryptionAvailable()) throw problem("Windows can't store the key safely on this computer.");
     writeSaved({ ...readSaved(), key: safeStorage.encryptString(key).toString("base64") });
     toldAboutKey = false;
+    onStatus({ state: "keySaved" });       // the window closes, and the program shows a note for 5 seconds
     setTimeout(() => check(false), 500);
     return { newest: n.version };
   }

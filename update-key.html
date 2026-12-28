@@ -17,6 +17,10 @@
   button:disabled { opacity: .6; cursor: default; }
   #msg { min-height: 42px; margin: 12px 0 0; font-weight: 600; color: var(--ink); }
   #msg.bad { color: var(--bad); }
+  [hidden] { display: none !important; }
+  #done { margin: 6px 0 0; padding: 16px 18px; border: 1px solid var(--accent); border-radius: 8px; }
+  #done strong { display: block; font-size: 17px; }
+  #done p { margin: 4px 0 0; }
   #about { margin: 8px 0 0; font-size: 13px; }
 </style>
 </head>
@@ -28,16 +32,21 @@
   <input id="k" type="password" autocomplete="off" spellcheck="false" autofocus>
   <button id="go">Save and test</button>
 </form>
+<div id="done" role="status" hidden><strong id="doneTitle"></strong><p id="doneText"></p></div>
+<button id="change" hidden>Use a different key</button>
 <p id="msg" role="status"></p>
 <p id="about"></p>
 <script>
   const $ = id => document.getElementById(id);
   const say = (text, bad) => { $("msg").textContent = text; $("msg").className = bad ? "bad" : ""; };
   const via = { service: "It came through the update service.", github: "It came from the public GitHub page." };
+  // The key box goes away once there's a good key, so it doesn't look like it has to be entered again
+  const finished = (title, text) => { $("f").hidden = $("intro").hidden = true; $("doneTitle").textContent = title; $("doneText").textContent = text; $("done").hidden = false; say(""); };
+  $("change").onclick = () => { $("done").hidden = $("change").hidden = true; $("f").hidden = $("intro").hidden = false; $("k").focus(); };
   updateKey.info().then(i => {
     if (i.error) return say(i.error, true);
     $("about").textContent = `This computer has ${i.title} ${i.version}. ${via[i.via] || ""}`;
-    if (i.hasKey) { say("This computer already has a key."); $("k").placeholder = "Type a new key to replace it"; }
+    if (i.hasKey) { finished("✓ The key is saved", `Nothing to do here. ${i.title} gets its updates with it.`); $("change").hidden = false; }
   });
   $("f").onsubmit = async e => {
     e.preventDefault();
@@ -45,8 +54,7 @@
     const r = await updateKey.save($("k").value).catch(() => ({ error: "Something went wrong. Try again." }));
     $("go").disabled = false;
     if (r.error) return say(r.error, true);
-    $("k").value = "";
-    say(`The key works and is saved. The newest version is ${r.newest}.`);
+    window.close();                 // the program itself then says that the key works and is saved
   };
 </script>
 </body>

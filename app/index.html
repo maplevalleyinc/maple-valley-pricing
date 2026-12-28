@@ -299,7 +299,7 @@ const money = v => v === null || v === undefined || isNaN(v) ? "" : "$" + v.toLo
 const clone = o => JSON.parse(JSON.stringify(o));
 const newId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const slug = s => (String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "list").slice(0, 30);
-function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 3500); }
+function toast(msg, ms = 3500) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), ms); }
 // every list shows woods in alphabetical order
 const abc = (x, y) => String(x).localeCompare(String(y), undefined, { sensitivity: "base", numeric: true });
 const woodsSorted = () => Object.entries(S.data.woods).sort((a, b) => abc(a[1].label, b[1].label));
