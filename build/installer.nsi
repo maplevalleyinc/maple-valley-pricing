@@ -9,7 +9,7 @@ Unicode true
 !endif
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\MapleValleyPricing"
 Name "${TITLE}"
-OutFile "..\dist\Maple Valley Pricing Setup ${VERSION}.exe"
+OutFile "..\dist\${TITLE} Setup ${VERSION}.exe"
 InstallDir "$LOCALAPPDATA\Programs\${APPNAME}"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma

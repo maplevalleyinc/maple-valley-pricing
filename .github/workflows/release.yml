@@ -40,4 +40,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           V=${{ steps.v.outputs.version }}
-          gh release create "v$V" "dist/Maple Valley Pricing Setup $V.exe" --title "Maple Valley Pricing $V" --notes "$(git log -1 --pretty=%B)"
+          gh release create "v$V" "dist/Price Lists Setup $V.exe" --title "Price Lists $V" --notes "$(git log -1 --pretty=%B)"

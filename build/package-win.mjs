@@ -40,4 +40,4 @@ const makensis = process.platform === "win32"
   ? ["C:\\Program Files (x86)\\NSIS\\makensis.exe", "C:\\Program Files\\NSIS\\makensis.exe"].find(p => fs.existsSync(p)) || "makensis"
   : "makensis";
 execFileSync(makensis, ["-V2", `-DVERSION=${version}`, "installer.nsi"], { cwd: "build", stdio: "inherit" });
-console.log(`Built dist/${name} Setup ${version}.exe`);
+console.log(`Built the setup file for ${pkg.title || name} ${version}`);
