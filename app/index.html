@@ -1143,7 +1143,8 @@ async function printList(btn) {
 }
 function printBtn() {
   return `<button data-act="print" title="Print this price list">Print</button>`
-    + (canEmail() ? `<button data-act="emailList" title="Open an email in Outlook with this price list attached">Email</button>` : "");
+    + (canEmail() ? `<button data-act="emailList" title="Open an email in Outlook with this price list attached">Email</button>` : "")
+    + (canEmail() && emailUsesList() ? `<button data-act="emailOne" title="Open an email in Outlook with this price list attached and no one filled in. You type who it goes to; the email list isn't used">Email one person</button>` : "");
 }
 
 // ---------- Email: opens a new Outlook email To you, CC (or BCC) this page's list, with this list's PDF attached ----------
@@ -1155,6 +1156,8 @@ const hasEmailLists = () => canEmail() && (S.myId === "sam" || /^sam\b/i.test(S.
 // Regular Panels and Posts share one list and go out together. Small orders Panels and Posts also go out together,
 // but have no list: Outlook opens with no one filled in and the address is typed there
 const emailKey = () => S.tab === "panels" || S.tab === "posts" ? (S.mode[S.tab] === "small" ? "panelsposts:small" : "panelsposts") : S.tab;
+// Does Email go to a saved list on this page? Then "Email one person" is there too, which leaves the list out
+const emailUsesList = () => hasEmailLists() && emailKey() !== "panelsposts:small";
 const emailLists = () => (S.emails && S.emails.lists) || {};
 // an entry is { name, email }; older saves were plain address strings
 const normPeople = l => (l.people || l.addrs || []).map(x => typeof x === "string" ? { name: "", email: x } : { name: x.name || "", email: x.email || "" });
@@ -1268,10 +1271,11 @@ async function seedEmailLists() {
     if (["panels", "posts"].includes(S.tab) && !S.editing) renderTab();
   } catch (e) { console.warn("Weekly group not added:", e.message); }
 }
-async function emailListNow(btn) {
+// one: leave the saved list out, so Outlook opens with no one filled in
+async function emailListNow(btn, one) {
   if (!canEmail() || !(await loadCompany())) return;
   const key = emailKey(), small = key === "panelsposts:small", both = small || key === "panelsposts";
-  const lists = hasEmailLists() && !small, saved = lists ? emailList(key) : { people: [], mode: "cc" };
+  const lists = emailUsesList() && !one, saved = lists ? emailList(key) : { people: [], mode: "cc" };
   const list = { mode: saved.mode, addrs: saved.people.map(p => p.email).filter(goodAddr) };
   const skipped = saved.people.map(p => p.email).filter(a => !goodAddr(a));
   if (lists && skipped.length && !confirm(`${skipped.join(", ")} ${skipped.length > 1 ? "don't look like email addresses" : "doesn't look like an email address"} and will be left off.\n\nOpen the email anyway?`)) return;
@@ -1747,7 +1751,7 @@ function onAction(act, el) {
     case "emailRemove": emailEdit("remove", p[0]); return;
     case "emailAdd": emailEdit("add"); return;
     case "emailGroup": emailAddGroup(); return;
-    case "emailList": { if (S.editing) { S.editing = false; render(); } emailListNow(el); return; }
+    case "emailList": case "emailOne": { if (S.editing) { S.editing = false; render(); } emailListNow(el, act === "emailOne"); return; }
     case "print": {
       if (S.editing) { S.editing = false; render(); }   // print the clean list, not the edit boxes
       printList(el);
